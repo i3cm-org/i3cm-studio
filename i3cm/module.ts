@@ -1,7 +1,7 @@
 import type { ProfileDef } from "@i3cm/lib";
 
 /** The studio: a tool module for development tenants. */
-export const module = { name: "studio", requires: ["base"] };
+export const module = { name: "studio", requires: ["base"], developmentOnly: true };
 export const rooms: string[] = ["studio"];
 export const profiles: ProfileDef[] = [
   { name: "viewer", rights: [
