@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ES2022", "moduleResolution": "Bundler",
+    "experimentalDecorators": true, "strict": true, "noEmit": true, "skipLibCheck": true,
+    "paths": {
+      "@i3cm/lib": ["../i3cm-base/types/lib/index.ts"],
+      "@i3cm/base": ["../i3cm-base/types/base/index.ts"]
+    }
+  },
+  "include": ["i3cm/**/*.ts"]
+}
