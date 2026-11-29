@@ -64,3 +64,20 @@ test("German and English translate the same messages", () => {
   assert.ok(labels.size > 0);
   for (const l of labels) assert.ok(keys(ftl.en).includes(`studio-sources--label-${l}`), l);
 });
+
+test("hooks name declared operations, and the module code dispatches every one", () => {
+  const ops = [...moduleTs.matchAll(/\{ name: "(\w+)" \}/g)].map((m) => m[1]);
+  assert.deepEqual(ops, ["checkPath", "checkUnique"]);
+  for (const h of moduleTs.matchAll(/\{ type: "([\w:]+)", on: "(\w+)",[^}]*op: "(\w+)" \}/g)) {
+    assert.ok(classes.includes(h[1]), h[1]);
+    assert.ok(ops.includes(h[3]), h[3]);
+  }
+  const lib = readFileSync(new URL("../ops/src/lib.rs", import.meta.url), "utf8");
+  const arms = [...lib.matchAll(/^\s*"(\w+)" =>/gm)].map((m) => m[1]);
+  assert.deepEqual(arms.sort(), ops.slice().sort());
+});
+
+test("the module code is built against the kernel's module world", () => {
+  const wit = readFileSync(new URL("../ops/wit/module.wit", import.meta.url), "utf8");
+  assert.match(wit, /^package i3cm:module@0\.6\.\d+;/m);
+});
