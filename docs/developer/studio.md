@@ -70,9 +70,11 @@ A path is relative to `i3cm/` and uses `/` as separator. It is not empty, has no
 empty part, no part `.` or `..`, no hidden part (starting with `.`), no backslash and no control
 character, and at most 512 characters. `checkPath` looks only at operations that set `path`.
 `checkUnique` looks at the state at the end of the order and skips a file that has no module yet.
-Known limit: the check runs at the end of each order and there is no database constraint behind
+Known limits: the check runs at the end of each order and there is no database constraint behind
 it, so two orders running at the same time that add the same path to the same module can both
-pass.
+pass. The kernel runs no hooks on a type for an `attach` operation (attaching the type
+`studio:SourceFile` to an existing object), so neither check runs then; files written through the
+workbench and `i3cm studio load` are created, not attached.
 
 Both errors carry `params` and a `hint`: `studio.bad_path` names `path` and `problem`,
 `studio.duplicate_path` names `path`, `module` and the ids of the `others`. `problem` is one of
