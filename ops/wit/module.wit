@@ -1,3 +1,5 @@
+// Copy of wit/compat/module-0.6.6.wit from i3cm-org/i3cm-base at tag v0.11.1, unchanged.
+
 package i3cm:module@0.6.6;
 
 /// What the kernel offers module code: a handle on the open order, nothing more.
