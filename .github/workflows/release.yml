@@ -14,6 +14,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: i3cm-org/i3cm-base
+          # The kernel version this module is built and tested against; raise it on purpose.
+          ref: v0.11.1
           path: kernel
       - uses: actions/setup-node@v4
         with:
