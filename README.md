@@ -20,8 +20,8 @@
 
 ## Overview
 
-Development studio module for [i3cm](https://github.com/i3cm-org/i3cm-base), a base for
-functional portals (namespace `studio:`). It is a tool module that can only be activated in
+Development studio module for [i3cm](https://github.com/i3cm-org/i3cm-base)
+(namespace `studio:`). It is a tool module that can only be activated in
 development tenants.
 
 The studio edits the declarative part of an i3cm module (types, aspects, views, profiles, rooms,
@@ -33,12 +33,13 @@ scaffolds for the IDE.
 This repository holds the module itself: types, profiles, room, aspect, translations, the UI
 templates and, in `ops/`, the module code (Rust, WebAssembly): two hooks that keep the path of a
 source file inside `i3cm/` and unique within its module. The browser components and the
-`i3cm studio` / `i3cm scaffold` commands belong to the i3cm core.
+`i3cm studio` / `i3cm scaffold` commands belong to the i3cm kernel.
 
-- Developer documentation: [docs/developer/studio.md](docs/developer/studio.md)
+- Documentation: [docs/README.md](docs/README.md) (architecture, working with the studio, types,
+  operations and hooks, build and test, operating, tenant setup, decisions)
 - Checks without a server: `node --test test/*.test.mjs` (structure of this repository),
-  `cd ops && cargo test` (rules of the module code) and the core's `typecat`
-  (`node tools/typecat/typecat.mjs types --module <this repo>` in a core checkout)
+  `cd ops && cargo test` (rules of the module code) and the kernel's `typecat check`
+  ([docs/developer/build-and-test.md](docs/developer/build-and-test.md))
 - CI: every push runs these checks, clippy and the component build (`.github/workflows/ci.yml`);
   a tag `v*` also packs, signs and publishes the module, with the version taken from the tag
 

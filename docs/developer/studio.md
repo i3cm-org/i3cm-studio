@@ -1,9 +1,20 @@
-# The studio module
+# Working with the studio
 
-## Purpose
+The studio lets a module developer, or a tenant administrator building a customizing module, work
+on the declarative part of an i3cm module in a development tenant. Module code (operations, hooks)
+is written in a classic IDE; the local `i3cm` program creates scaffolds for it.
 
-The studio lets a module developer, or a tenant administrator building a customizing module,
-work on the declarative part of an i3cm module in a development tenant:
+## Before you start
+
+- A development tenant with the studio active and the profile `studio:developer` for you (see
+  [../tenant-admin/README.md](../tenant-admin/README.md)).
+- The local tool `i3cm` of the kernel, set up with `i3cm init` for that tenant, or registered per
+  repository (below).
+- A module repository: a directory with `i3cm/module.ts`.
+
+## The studio page
+
+The page `studio` shows the kernel's workbench:
 
 * **Edit:** below, three columns. Left the packages of the catalog (the module being edited is
   writable, all others read only) with their types, aspects, profiles and rooms, and their
@@ -12,136 +23,89 @@ work on the declarative part of an i3cm module in a development tenant:
   `i3cm/module.ts`), *aspect* (`i3cm/aspects/`) and *view* (`i3cm/ui/<ns>.html`), each with its
   own background. Right the issues of the TypeScript compiler, `typecat` and the server's catalog
   checker; choosing one opens the place.
-* **UML:** above, a simplified class diagram of the catalog. Its context menu shows referenced or
-  referencing types; from the editor a type can be shown there to set a reference to it.
-* **Load and save:** the sources are the files below `i3cm/` of the module repository. The local
-  program copies them into the tenant and back, without merging.
+* **Diagram:** above, a simplified class diagram of the catalog. Its context menu shows referenced
+  or referencing types; from the editor a type can be shown there to set a reference to it.
+* **Check:** after each change the unsaved state of all files goes to the server's source check;
+  every issue is listed, not only the first. While there are errors, the last good catalog stays
+  on screen.
+* **Save:** writes all changed files in one order (all or nothing). A new file is created, linked
+  to its module and filled in one order; deleting a file is an order too.
 
-## Activation
+The kernel's [UI documentation](https://github.com/i3cm-org/i3cm-base/blob/main/docs/developer/ui.md)
+describes the component in full.
 
-The module declares `developmentOnly: true`: the tenant administrator can activate it only in a
-development tenant, which the operator must allow for the instance. Activation creates the room
-`studio` and the profiles:
+The files are ordinary objects with content, so they can also be edited in the mounted file system
+(in the aspect `studio:sources`, see [types.md](types.md)) or through the API.
 
-| Profile | Rights |
-|---|---|
-| `studio:viewer` | read modules under development and their files |
-| `studio:developer` | also create, change and delete them (includes `studio:viewer`) |
+## Loading and saving a repository
 
-The source check of the server is available to whoever may write `studio:SourceFile`.
-
-## Types
-
-```ts
-@ns("studio")
-export class ModuleSource {
-  @unique name!: string;        // module name, as in i3cm/module.ts
-  revision?: string;            // repository state when loaded, e.g. `git describe`
-  loadedAt?: DateTime;
-  savedAt?: DateTime;
-}
-
-@ns("studio") @hasContent()
-export class SourceFile {
-  @partOf module!: Ref<ModuleSource, "files", "0..n">;
-  @indexed path!: string;       // relative to i3cm/, e.g. "types/sources.ts"
-  diskHash?: string;            // SHA-256 of the file on disk at the last load or save
-}
-```
-
-The content of a `SourceFile` is the file itself, so every source file is also a file in the
-mounted file system and can be edited there. Name and required modules of a module live only in
-its `module.ts`; versions come from tags in the module repository.
-
-## Module code
-
-`ops/` holds the module's code, a WebAssembly component written in Rust. `i3cm/module.ts` declares
-its two operations and the hooks that run them on `studio:SourceFile`:
-
-| Operation | Phase | Rule | Error (status) |
-|---|---|---|---|
-| `checkPath` | before | `path` is a path inside `i3cm/` | `studio.bad_path` (422) |
-| `checkUnique` | commit | `path` is unique within the module | `studio.duplicate_path` (409) |
-
-`checkPath` runs on create and update, `checkUnique` on create, update and on linking a file to
-its module.
-
-A path is relative to `i3cm/` and uses `/` as separator. It is not empty, has no leading slash, no
-empty part, no part `.` or `..`, no hidden part (starting with `.`), no backslash and no control
-character, and at most 512 characters. `checkPath` looks only at operations that set `path`.
-`checkUnique` looks at the state at the end of the order and skips a file that has no module yet.
-Known limits: the check runs at the end of each order and there is no database constraint behind
-it, so two orders running at the same time that add the same path to the same module can both
-pass. The kernel runs no hooks on a type for an `attach` operation (attaching the type
-`studio:SourceFile` to an existing object), so neither check runs then; files written through the
-workbench and `i3cm studio load` are created, not attached.
-
-Both errors carry `params` and a `hint`: `studio.bad_path` names `path` and `problem`,
-`studio.duplicate_path` names `path`, `module` and the ids of the `others`. `problem` is one of
-`empty`, `too long`, `absolute`, `backslash`, `control character`, `empty part`, `dot part` and
-`hidden part`.
-
-The rules are plain functions in `ops/src/rules.rs`, tested on the host; `ops/src/lib.rs` connects
-them to the kernel's interface (`ops/wit/module.wit`).
-
-## Aspect `studio:sources`
-
-Modules under development with a folder `files` (copying a file into it creates a source file)
-and a tab listing path and size of each file.
-
-## The studio page
-
-`i3cm/ui/studio.html` holds the page template `data-page="studio"`. It consists of the core's
-`<base-source-workbench>`, configured with the type names above and the check URL
-`/v1/catalog/check`; the core's UI documentation describes the component.
-
-## Working with a repository
-
-In the module repository (recognised by `i3cm/module.ts`), after `i3cm-init` for the development
-tenant:
+In the module repository:
 
 ```sh
 i3cm studio load      # tenant := files below i3cm/
-i3cm studio status    # per file: same, changed in tenant, changed on disk, ...
-i3cm studio save      # files below i3cm/ := tenant
+i3cm studio status    # per file: state (below)
+i3cm studio save      # files below i3cm/ := tenant (never ops/ or anything outside i3cm/)
 ```
 
-Each command stops instead of throwing away changes the other side made since the last load or
-save; `--force` goes on. Commit with git as usual and tag a version; the CI builds the package
-from the repository.
+- The repository is the nearest directory with `i3cm/module.ts`, from the working directory
+  upwards (or from `-C <path>`).
+- `load` makes the tenant equal to the disk in one order: it creates, changes and **deletes**
+  source files in the tenant, and records `git describe --always --dirty` as `revision` (empty
+  without git). A new module is created by its first `load`, or with *New module* in the workbench.
+- `save` makes the disk equal to the tenant, only below `i3cm/`: it writes and **deletes** files
+  there. It needs the module in the tenant (`load` first).
+- Hidden files and directories (starting with `.`) and `node_modules` are neither loaded nor
+  saved. Neither command writes through a symbolic link.
+- Before reading or writing, the commands check that the token belongs to the configured tenant and
+  that it is a development tenant.
+- `load` stops when it would throw away changes made in the tenant since the last load or save,
+  `save` when it would throw away changes made on disk (exit code 3 in both cases); `--force`
+  goes on. `status` writes nothing; it starts with a line naming server and tenant and where they
+  come from.
 
-Scaffolds for the IDE: `i3cm scaffold ops --lang rust` (module code as a WebAssembly component,
-one branch per operation declared in `module.ts`), `i3cm scaffold ui [--code]` (one template per
-aspect and node type; with `--code` also the entry of the browser code) and
-`i3cm scaffold worker --lang rust NAME` (a worker in `workers/NAME/`).
+States in `status`:
 
-## Tests and package
+| State | Meaning |
+|---|---|
+| same | tenant and disk have the content of the last load or save |
+| changed in tenant | changed in the tenant since then |
+| changed on disk | changed on disk since then |
+| changed on both sides | changed on both sides |
+| new in tenant | exists only in the tenant, was never on disk |
+| deleted on disk | exists only in the tenant, was deleted on disk |
+| only on disk | exists only on disk |
+
+Commit with git as usual and tag a version; the CI builds the package from the repository (see
+[build-and-test.md](build-and-test.md)).
+
+### One repository, one tenant
 
 ```sh
-node --test test/*.test.mjs      # structure of the repository, including hooks and operations
-cd ops && cargo test             # the rules of the module code
+i3cm studio register --tenant acme-dev [--server https://dev.example.org] [--token-file token.txt]
+i3cm -C ~/src/my-module studio status     # -C <path> instead of cd, as with git
 ```
 
-The package is built with the core's `pack.mjs` from a core checkout (`$KERNEL`):
+`register` writes `.i3cm/studio.toml` with server and tenant into the repository (never a token;
+a `token` key there is refused) and adds `.i3cm/` to `.gitignore`. With `--token-file` it stores
+the token outside the repository, per server and tenant. When it has a token, it first checks that
+the token belongs to the named tenant and that this is a development tenant; otherwise it writes
+nothing. Environment
+variables come first, then `.i3cm/studio.toml`, then the user's configuration. The kernel's
+[tools documentation](https://github.com/i3cm-org/i3cm-base/blob/main/docs/developer/tools.md)
+gives the full order and the token lookup.
+
+## Scaffolds for the IDE
 
 ```sh
-rustup target add wasm32-wasip2          # once
-(cd $KERNEL/tools/typecat && npm ci)     # once
-cd ops && cargo build --release --target wasm32-wasip2 && cd ..
-node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
-     --wasm ops/target/wasm32-wasip2/release/i3cm_studio.wasm --version X.Y.Z --out dist
+i3cm scaffold ops --lang rust            # ops/: WebAssembly component, one branch per operation in module.ts
+i3cm scaffold ui [--code]                # i3cm/ui/<module>.html: one template per aspect and node type
+i3cm scaffold worker --lang rust NAME    # workers/NAME/: a worker
 ```
 
-`X.Y.Z` is the package version, for example `0.3.0`.
-
-`.github/workflows/ci.yml` checks every push with the shared workflows of the organization: the
-tests of this repository (`node --test`), `cargo fmt`, clippy, `cargo test` and the component build
-in `ops/`, and `typecat` against the kernel tag named there. On a tag `v*` it also packs the module
-with the version taken from the tag (`v0.3.0` gives `0.3.0`); a release job on a GitHub-hosted
-runner signs the package and publishes it.
+A scaffold does not overwrite existing files unless `--force` is given (commit first).
 
 ## Not part of the studio
 
-The studio does not put the types of a module under development into force in the tenant; to
-try a module with data, build its package, install it and activate it in a development tenant.
-It does not run the code of the module under development.
+The studio does not put the types of a module under development into force in the tenant; to try
+a module with data, build its package, install it and activate it in a development tenant. It does
+not run the code of the module under development.

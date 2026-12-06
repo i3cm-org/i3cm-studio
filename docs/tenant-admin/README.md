@@ -1,0 +1,47 @@
+# Setting up the studio in a tenant
+
+## Activate
+
+The studio can only be activated in a development tenant, and only after the operator installed
+its package (both: see [../operator/README.md](../operator/README.md); `GET /v1/modules` lists the
+installed modules). Activating needs the right to grant rights at the root room; `$TOKEN` is a
+token of such an account, for example the administrator's start token of the tenant:
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" $SERVER/v1/modules/studio/activate
+```
+
+Activation creates the room `studio` and the two profiles below. In a tenant that is not a
+development tenant the kernel refuses with `module.development_only`.
+
+## Profiles
+
+| Profile | Rights in the room `studio` |
+|---|---|
+| `studio:viewer` | `read` on `studio:ModuleSource` and `studio:SourceFile` |
+| `studio:developer` | also `write`, `create` and `delete` on both (includes `studio:viewer`) |
+
+Give the profiles to a group or an account:
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -d '{"profile": "studio:developer", "carrier": "<group or account id>"}' $SERVER/v1/assignments
+```
+
+- `studio:viewer` suits reviewers who read modules under development without changing them.
+- `studio:developer` is for people and agents who load, edit and save modules.
+- The server's source check (`POST /v1/catalog/check`) is open to whoever may write
+  `studio:SourceFile`, and to guardians.
+
+Rights are granted per type: both profiles give the same rights on `studio:ModuleSource` and
+`studio:SourceFile` in the room `studio`. A source file is a part of its module, so deleting a
+module deletes its files.
+
+## What people see
+
+- The page `studio` with the workbench (see [../developer/studio.md](../developer/studio.md)).
+- The aspect `studio:sources` in the user interface and the mounted file system: modules under
+  development with their files.
+
+Nothing of a module under development comes into force in the tenant: its types do not exist
+until its package is installed and activated.
