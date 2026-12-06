@@ -41,7 +41,7 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
 ```
 
 `X.Y.Z` is the package version, for example `0.3.0`. Without a signing key the package is
-unsigned; a development instance installs it with a warning, a production instance refuses it (see
+unsigned; a development instance of kernel 0.11 installs it with a warning, a production instance refuses it (see
 the kernel's operator documentation). A package built by hand is for local tries: it may contain
 local paths, which the CI build removes. Publish only what the CI builds.
 

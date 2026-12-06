@@ -20,6 +20,9 @@ covered by rights like any other data.
 
 ## Alternatives considered
 
+- **Each element of a module (type, attribute, view) as an object, TypeScript generated from them:**
+  the studio would edit a model of its own next to the files developers and agents use; it edits
+  files instead.
 - **One object per module with all files in one attribute:** every change rewrites all files, and
   the file system and versions show one blob instead of files.
 

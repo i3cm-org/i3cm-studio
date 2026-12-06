@@ -12,7 +12,7 @@ operator allows development tenants per instance and creates them:
 I3CM_ALLOW_DEVELOPMENT=true i3cm-server init-tenant acme-dev --development
 ```
 
-`I3CM_ALLOW_DEVELOPMENT` must be set for the server too. On such an instance the kernel also
+`I3CM_ALLOW_DEVELOPMENT` must be set for the server too. On such an instance the kernel 0.11 also
 installs module packages without a trusted signature, with a warning, so that a module under
 development need not be signed for every build. The flag is a convenience, not a security
 boundary: run development tenants on an instance of their own, never next to business data. The
@@ -21,14 +21,19 @@ describes development tenants and installing modules in full.
 
 ## Install the package
 
-Each release publishes the package `studio-<version>.tar.gz` with its signature
-`studio-<version>.tar.gz.sig`. Install it from the file or from the module registry, on the host
-of the main container with the same modules directory as the server:
+The CI builds the package `studio-<version>.tar.gz` on every version tag. From the next release
+on it also signs it (`studio-<version>.tar.gz.sig`) and publishes both; `0.3.0` was built unsigned
+and has no published package, so build it from the tag (see
+[../developer/build-and-test.md](../developer/build-and-test.md)) and install it on a development
+instance. Install on the host of the main container, with the same modules directory as the
+server:
 
 ```sh
-i3cm-server module install studio-0.3.0.tar.gz            # signature read from the .sig file
-i3cm-server module install studio@0.3.0 --registry <url>   # checksum and signature from the registry
+i3cm-server module install studio-0.3.0.tar.gz            # signature read from the .sig file, if any
 ```
+
+Once a release is listed in the module registry, `i3cm-server module install studio@<version>
+--registry <url>` installs it with checksum and signature from there.
 
 The module is in force after the next start of the main containers. Then a tenant administrator
 of a development tenant can activate it (see [../tenant-admin/README.md](../tenant-admin/README.md)).
@@ -54,6 +59,15 @@ back up separately.
 
 ## Planned
 
-For the next kernel version (0.12) the studio is planned to ship inside the kernel image as a
-signed package, like the other bundled modules, instead of being installed separately. Whether it
-then stays limited to development tenants is open.
+- With the next kernel version (0.12) the studio is planned to ship inside the kernel image as a
+  package of its own instead of being installed separately. Shipping with the image does not make
+  it mandatory; see the open questions below.
+- With that version, installing unsigned packages is planned to need a second explicit setting in
+  addition to allowing development tenants.
+
+**Open questions.** These are not decided; this page is updated when they are.
+
+1. Whether the studio is active in every tenant, only in development tenants, or activated by hand
+   once it ships with the kernel image.
+2. Whether the local tool `i3cm studio` stays part of the kernel's program or ships with the module.
+3. Who may call the source check.

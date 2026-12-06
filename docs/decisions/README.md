@@ -6,7 +6,8 @@ record is never rewritten in substance: a later decision supersedes it and the o
 to its successor. Decisions of the kernel are documented in the
 [kernel's decision records](https://github.com/i3cm-org/i3cm-base/tree/main/docs/decisions).
 
-New records start from [the template](0000-template.md).
+New records start from [the template](0000-template.md). The date of a record is the date the
+decision was written down. A record with the status `proposed` names its open questions.
 
 | Record | Decision | Status |
 |---|---|---|
@@ -16,3 +17,6 @@ New records start from [the template](0000-template.md).
 | [0004](0004-development-tenants-only.md) | The studio runs only in development tenants | accepted |
 | [0005](0005-path-rules-in-the-server.md) | The server enforces the path rules of source files | accepted |
 | [0006](0006-connection-per-repository.md) | Server and tenant per repository, tokens per server and tenant outside it | accepted |
+| [0007](0007-workbench-as-kernel-component.md) | The source workbench is a general component of the kernel | accepted |
+| [0008](0008-studio-leaves-the-kernel-repository.md) | The studio leaves the kernel repository | proposed |
+| [0009](0009-sources-checked-on-the-server.md) | Sources are checked on the server, in their unsaved state | accepted |

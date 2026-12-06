@@ -14,9 +14,18 @@ the server. That belongs where modules are written, not where a business works.
    only in a development tenant.
 2. Development tenants exist only on instances where the operator allows them.
 
+## Alternatives considered
+
+- **A locked development mode inside a production tenant:** dropped; a mode that only hides
+  modules is no real protection.
+- **The studio only on separate development instances, enforced by the kernel:** not required; a
+  development tenant is a property of the tenant. Running such tenants on an instance of their own
+  is recommended to operators, not enforced.
+
 ## Consequences
 
-- An operator who wants the studio runs a development instance, best one of its own.
+- An operator who wants the studio allows development tenants; an instance of their own is
+  recommended, because such an instance also accepts unsigned packages.
 - The flag is a convenience, not a security boundary.
-- For the next kernel version, where the studio is planned to ship inside the kernel image, this
-  decision is under review.
+- For the next kernel version, where the studio is planned to ship inside the kernel image (see
+  [0008](0008-studio-leaves-the-kernel-repository.md)), this decision is under review.

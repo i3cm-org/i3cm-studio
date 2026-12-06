@@ -67,6 +67,9 @@ They are written in Rust and run as a WebAssembly component inside the kernel. D
 
 ## What the studio does not do
 
+- It edits files, not a model: the class diagram is derived from the catalog the server builds and
+  stores nothing but what is shown in the browser.
+
 - It does not put the types of a module under development into force in the tenant. To try a
   module with data, build its package, install it and activate it in a development tenant.
 - It does not run the code of the module under development.
@@ -79,8 +82,18 @@ development tenant, and only an operator who allows development tenants can crea
 
 ## Planned
 
-For the next kernel version (0.12) the design under review moves the workbench out of the kernel
-into this repository, as browser code of the module, and brings the studio back into the kernel
-image as a signed package like the other bundled modules. The kernel would keep the general
-building blocks (editor, diagram, issue list, a neutral source check) and the local tool. Whether
-the studio then stays limited to development tenants is open. None of this is built yet.
+Decided direction for the next kernel version (0.12): the studio leaves the kernel repository and
+comes back into the kernel image as a package of its own ([decision 0008](decisions/0008-studio-leaves-the-kernel-repository.md),
+proposed). Being bundled with the image does not make it mandatory. The design under review would
+move the workbench into this repository as browser code of the module, while the kernel keeps the
+general building blocks (editor, diagram, issue list, a source check that is not tied to the
+studio's types). The page, colours, icons and the protection of objects follow the 0.12 kernel.
+None of this is built yet.
+
+**Open questions.** These are not decided; this page is updated when they are.
+
+1. Whether the studio is active in every tenant, only in development tenants, or activated by hand
+   once it ships with the kernel image.
+2. Whether the local tool `i3cm studio` stays part of the kernel's program or ships with the module.
+3. Whether the workbench becomes browser code of the module or stays a component of the kernel.
+4. Who may call the source check.

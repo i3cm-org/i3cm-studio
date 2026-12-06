@@ -26,3 +26,4 @@ a wrong merge in a module declaration is hard to see.
 - git stays the history and the place to merge; the tenant is a working copy.
 - Work on one module happens on one side at a time; a change on both sides must be resolved by
   hand, for example by saving with `--force` on a branch and merging with git.
+- One clone per tenant: two clones of the same module against one tenant are not told apart.

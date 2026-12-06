@@ -75,6 +75,10 @@ States in `status`:
 | deleted on disk | exists only in the tenant, was deleted on disk |
 | only on disk | exists only on disk |
 
+Known limit: use one clone of a repository per tenant. Two clones of the same module against the
+same tenant are not told apart: a `load` from one clone does not count as a change in the tenant
+for the other, so a `save` from the other overwrites without a warning.
+
 Commit with git as usual and tag a version; the CI builds the package from the repository (see
 [build-and-test.md](build-and-test.md)).
 

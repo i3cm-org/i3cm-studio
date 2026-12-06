@@ -33,7 +33,9 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
 - The server's source check (`POST /v1/catalog/check`) is open to whoever may write
   `studio:SourceFile`, and to guardians.
 
-Rights are granted per type: both profiles give the same rights on `studio:ModuleSource` and
+The studio has no rights per module: whoever has `studio:developer` works on every module in the
+tenant. A development tenant is one workbench; to keep modules apart, use a second development
+tenant. Rights are granted per type: both profiles give the same rights on `studio:ModuleSource` and
 `studio:SourceFile` in the room `studio`. A source file is a part of its module, so deleting a
 module deletes its files.
 
