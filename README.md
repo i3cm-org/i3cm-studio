@@ -39,8 +39,8 @@ source file inside `i3cm/` and unique within its module. The browser components 
 - Checks without a server: `node --test test/*.test.mjs` (structure of this repository),
   `cd ops && cargo test` (rules of the module code) and the core's `typecat`
   (`node tools/typecat/typecat.mjs types --module <this repo>` in a core checkout)
-- Package: a tag `v*` builds, packs and signs the module in `.github/workflows/release.yml`
-  (organization secret `I3CM_SIGNING_KEY`); the package version comes from the tag
+- CI: every push runs these checks, clippy and the component build (`.github/workflows/ci.yml`);
+  a tag `v*` also packs, signs and publishes the module, with the version taken from the tag
 
 ## License
 

@@ -9,7 +9,7 @@
 
 wit_bindgen::generate!({ path: "wit", world: "module" });
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub mod rules;
 
@@ -23,20 +23,33 @@ fn parse(text: &str) -> Value {
 }
 
 /// Path of a file object as `get` returns it, and the id of its module.
-fn path_and_module(conn: &Connection, id: &str) -> Result<Option<(String, Option<String>)>, String> {
-    let Ok(raw) = conn.get(id) else { return Ok(None) };
+fn path_and_module(
+    conn: &Connection,
+    id: &str,
+) -> Result<Option<(String, Option<String>)>, String> {
+    let Ok(raw) = conn.get(id) else {
+        return Ok(None);
+    };
     let v = parse(&raw);
-    let Some(path) = rules::attribute(&v, FILE_TYPE, "path") else { return Ok(None) };
+    let Some(path) = rules::attribute(&v, FILE_TYPE, "path") else {
+        return Ok(None);
+    };
     Ok(Some((path, rules::first_reference(&v, "module"))))
 }
 
 /// Other files of `module` with the same `path` as `id`: asked by query on the path, each hit
 /// checked for its module.
-fn duplicates(conn: &Connection, id: &str, module: &str, path: &str) -> Result<Vec<String>, String> {
+fn duplicates(
+    conn: &Connection,
+    id: &str,
+    module: &str,
+    path: &str,
+) -> Result<Vec<String>, String> {
     let mut found = vec![];
     let mut after = Value::Null;
     loop {
-        let mut filter = json!({ "where": format!("path = {}", rules::quote(path)), "limit": PAGE });
+        let mut filter =
+            json!({ "where": format!("path = {}", rules::quote(path)), "limit": PAGE });
         if !after.is_null() {
             filter["after"] = after.clone();
         }
@@ -71,12 +84,23 @@ impl Guest for Studio {
             },
             "checkUnique" => {
                 let id = p["id"].as_str().unwrap_or_default();
-                let Some((path, Some(module))) = path_and_module(conn, id)? else { return Ok("{}".into()) };
+                let Some((path, Some(module))) = path_and_module(conn, id)? else {
+                    return Ok("{}".into());
+                };
                 let others = duplicates(conn, id, &module, &path)?;
-                if others.is_empty() { Ok("{}".into()) } else { Err(rules::duplicate_path(&path, &module, &others)) }
+                if others.is_empty() {
+                    Ok("{}".into())
+                } else {
+                    Err(rules::duplicate_path(&path, &module, &others))
+                }
             }
-            other => Err(rules::error("studio.unknown_operation", "the studio has no such operation", json!({ "op": other }),
-                "call one of the operations the module declares in i3cm/module.ts", 404)),
+            other => Err(rules::error(
+                "studio.unknown_operation",
+                "the studio has no such operation",
+                json!({ "op": other }),
+                "call one of the operations the module declares in i3cm/module.ts",
+                404,
+            )),
         }
     }
 }

@@ -134,10 +134,11 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
 
 `X.Y.Z` is the package version, for example `0.3.0`.
 
-`.github/workflows/release.yml` does this on every tag `v*`: it runs both test suites, builds the
-component, packs with the version taken from the tag (`v0.3.0` gives `0.3.0`), signs with the
-repository secret `I3CM_SIGNING_KEY` (ed25519 private key, PEM) and attaches the files of `dist/`
-to the release. Without the secret the run stops before packing.
+`.github/workflows/ci.yml` checks every push with the shared workflows of the organization: the
+tests of this repository (`node --test`), `cargo fmt`, clippy, `cargo test` and the component build
+in `ops/`, and `typecat` against the kernel tag named there. On a tag `v*` it also packs the module
+with the version taken from the tag (`v0.3.0` gives `0.3.0`); a release job on a GitHub-hosted
+runner signs the package and publishes it.
 
 ## Not part of the studio
 

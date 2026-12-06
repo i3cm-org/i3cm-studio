@@ -1,0 +1,42 @@
+# CI of the studio module (i3cm/ declarative part, ops/ WASM component). Checks every push on
+# rustcompile; on a tag v<x.y.z> packs the module (unsigned) in the build, then signs it on a
+# GitHub-hosted runner and publishes it. Built against the kernel tag below.
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v[0-9]*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    # Before the first tag: pin to a commit SHA of i3cm-org/.github instead of @main.
+    uses: i3cm-org/.github/.github/workflows/push.yml@main
+    with:
+      kind: module
+      public: false
+      tag-runner: github                 # tag builds on GitHub-hosted runners
+      rust-toolchain: stable
+      typecat: true
+      kernel-ref: v0.11.1                # the kernel version this module is built and tested against
+      lint-command: node --test test/*.test.mjs
+
+  release:
+    needs: ci
+    if: github.ref_type == 'tag' && github.event_name == 'push'
+    # Before the first tag: pin to a commit SHA of i3cm-org/.github instead of @main.
+    uses: i3cm-org/.github/.github/workflows/release.yml@main
+    permissions:
+      contents: write
+    with:
+      kind: module
+      package-name: studio
+      package-sha256: ${{ needs.ci.outputs.package-sha256 }}
+      package-artifact: ${{ needs.ci.outputs.package-artifact }}
+      tuf-entry: false                   # until the signed list exists
+    secrets:
+      I3CM_SIGNING_KEY: ${{ secrets.I3CM_SIGNING_KEY }}
+      I3CM_REGISTRY_TOKEN: ${{ secrets.I3CM_REGISTRY_TOKEN }}
