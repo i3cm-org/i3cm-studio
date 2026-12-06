@@ -31,6 +31,7 @@ jobs:
     uses: i3cm-org/.github/.github/workflows/release.yml@main
     permissions:
       contents: write
+      packages: write                    # requested by the image jobs of release.yml (skipped for modules)
     with:
       kind: module
       package-name: studio
