@@ -58,10 +58,11 @@ fn duplicates(
             if other == id {
                 continue;
             }
-            if let Some((p, Some(m))) = path_and_module(conn, &other)? {
-                if m == module && p == path {
-                    found.push(other);
-                }
+            if let Some((p, Some(m))) = path_and_module(conn, &other)?
+                && m == module
+                && p == path
+            {
+                found.push(other);
             }
         }
         after = page["next"].clone();
