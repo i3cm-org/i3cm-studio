@@ -21,7 +21,7 @@ jobs:
       tag-runner: github                 # tag builds on GitHub-hosted runners
       rust-toolchain: stable
       typecat: true
-      kernel-ref: v0.11.1                # the kernel version this module is built and tested against
+      kernel-ref: main                   # the kernel version this module is built and tested against
       lint-command: node --test test/*.test.mjs
 
   release:
