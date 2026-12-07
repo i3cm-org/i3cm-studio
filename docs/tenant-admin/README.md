@@ -21,17 +21,34 @@ development tenant the kernel refuses with `module.development_only`.
 | `studio:viewer` | `read` on `studio:ModuleSource` and `studio:SourceFile` |
 | `studio:developer` | also `write`, `create` and `delete` on both (includes `studio:viewer`) |
 
-Give the profiles to a group or an account:
+Give the profiles to a group or an account. On kernel 0.12 rights act per room, and both profiles
+name the fixed room `studio`. There are two ways to assign them, with the same effect:
 
-```sh
-curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-     -d '{"profile": "studio:developer", "carrier": "<group or account id>"}' $SERVER/v1/assignments
-```
+- **Without a room**, by an account with the guardian role. The assignment lies in the root room,
+  and each right of the profile acts at the room `studio`:
+
+  ```sh
+  curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+       -d '{"profile": "studio:developer", "carrier": "<group or account id>"}' $SERVER/v1/assignments
+  ```
+
+- **At the room `studio`**, by an account that may grant rights there but has no guardian role:
+
+  ```sh
+  curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+       -d '{"profile": "studio:developer", "carrier": "<group or account id>", "room": "<id of the room studio>"}' \
+       $SERVER/v1/assignments
+  ```
+
+An assignment at any other room makes the profile act there: it gives rights on the studio's types
+in that room, but no access to the modules in the room `studio`. Assigning needs the right to grant
+rights in the assignment's room (see the kernel's
+[tenant administration documentation](https://github.com/i3cm-org/i3cm-base/blob/main/docs/tenant-admin/profiles-and-rights.md)).
 
 - `studio:viewer` suits reviewers who read modules under development without changing them.
 - `studio:developer` is for people and agents who load, edit and save modules.
-- The server's source check (`POST /v1/catalog/check`) is open to whoever may write
-  `studio:SourceFile`, and to guardians.
+- The server's source check (`POST /v1/catalog/check`) is open to any signed-in account of a
+  development tenant; it needs no profile of the studio.
 
 The studio has no rights per module: whoever has `studio:developer` works on every module in the
 tenant. A development tenant is one workbench; to keep modules apart, use a second development

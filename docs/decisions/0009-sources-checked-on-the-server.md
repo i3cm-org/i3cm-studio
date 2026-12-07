@@ -1,7 +1,7 @@
 # 0009 — Sources are checked on the server, in their unsaved state
 
 - Status: accepted
-- Date: 2026-11-27
+- Date: 2026-11-27 (updated 2026-12-07)
 
 ## Context
 
@@ -25,5 +25,10 @@ installation. Developers want to see problems while they type, not after saving.
 ## Consequences
 
 - The server builds declarations sent by the caller; the check is therefore open only in
-  development tenants and to people who may write source files.
+  development tenants. Up to kernel 0.11 it was also limited to guardians and to people who may
+  write source files. From kernel 0.12 any signed-in account of a development tenant may call it,
+  without a profile of the studio (see [0008](0008-studio-leaves-the-kernel-repository.md)).
+- Kernel 0.12 does not yet limit how many checks run at the same time. Each check is bounded in
+  size and time, and only development tenants offer it; a limit per tenant is planned before the
+  studio is active by itself in every development tenant.
 - Outside the kernel image the server needs `node` and `typecat`.

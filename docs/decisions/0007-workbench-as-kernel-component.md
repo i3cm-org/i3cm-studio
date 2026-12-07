@@ -1,6 +1,6 @@
 # 0007 — The source workbench is a general component of the kernel
 
-- Status: accepted (proposed to be superseded by [0008](0008-studio-leaves-the-kernel-repository.md))
+- Status: accepted (for `0.3.x`; to be superseded by [0008](0008-studio-leaves-the-kernel-repository.md) with `0.4.0`)
 - Date: 2026-11-27
 
 ## Context

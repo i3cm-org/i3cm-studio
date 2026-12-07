@@ -12,6 +12,48 @@ is written in a classic IDE; the local `i3cm` program creates scaffolds for it.
   repository (below).
 - A module repository: a directory with `i3cm/module.ts`.
 
+This page describes the package `0.3.1` on kernel 0.12.
+
+## Development tenants and the operator's switches
+
+The studio runs only in development tenants. On kernel 0.12 the operator sets two switches for
+the server (see [../operator/README.md](../operator/README.md)):
+
+- `I3CM_ALLOW_DEVELOPMENT=true` allows development tenants; the operator creates them with
+  `i3cm-server init-tenant <name> --development`.
+- `I3CM_ALLOW_UNSIGNED_PACKAGES=true` lets the instance install unsigned module packages. The
+  studio package itself is signed and does not need it, but packages you build by hand for your own
+  modules are unsigned. On kernel 0.11 the first switch allowed both; on kernel 0.12 a development
+  instance that should load your own unsigned modules needs both.
+
+When i3cm runs through `i3cm-start`, both are environment variables of the server container; set
+them the way the `i3cm-start` documentation describes for server settings.
+
+An existing instance can also be switched to development mode later, by a person at the machine
+or by the operator's administrator through the API. There is no way back. The studio offers no
+page or command for it; the kernel's
+[operator documentation](https://github.com/i3cm-org/i3cm-base/tree/main/docs/operator) describes
+the switch.
+
+## Profiles and rooms
+
+Rights in i3cm are granted per room. Both profiles of the studio name the fixed room `studio`, and
+everything the studio stores lies there.
+
+- An assignment **without a room** makes the profile act in the room `studio`. Only an account with
+  the guardian role creates such assignments.
+- Whoever may assign profiles but has no guardian role assigns them **at the room `studio`**; the
+  effect is the same.
+- An assignment at another room gives rights on the studio's types in that room only; it gives no
+  access to the modules in the room `studio`.
+
+[../tenant-admin/README.md](../tenant-admin/README.md) shows the calls.
+
+**Source check.** On kernel 0.12 any signed-in account of a development tenant may call the
+server's source check (`POST /v1/catalog/check`); it needs no profile of the studio. In other
+tenants the check is refused. Kernel 0.12 does not limit how many checks run at the same time;
+each check is bounded in size and time.
+
 ## The studio page
 
 The page `studio` shows the kernel's workbench:
@@ -75,9 +117,33 @@ States in `status`:
 | deleted on disk | exists only in the tenant, was deleted on disk |
 | only on disk | exists only on disk |
 
-Known limit: use one clone of a repository per tenant. Two clones of the same module against the
-same tenant are not told apart: a `load` from one clone does not count as a change in the tenant
-for the other, so a `save` from the other overwrites without a warning.
+Known limits:
+
+- Use one clone of a repository per tenant. Two clones of the same module against the same tenant
+  are not told apart: a `load` from one clone does not count as a change in the tenant for the
+  other, so a `save` from the other overwrites without a warning.
+- `load` creates new source files without naming their room; only the module itself gets the room
+  `studio`. On kernel 0.12 a new file then needs `create` in the root room: for a developer without
+  the guardian role `load` fails as soon as it would create a file, and for a guardian every new
+  file lies in the root room as well as in `studio`. Loading works as intended only with a kernel
+  in which `i3cm studio load` names the room of new files. Files changed or deleted by `load` are
+  not affected.
+- The content of a file is sent inline in the order and is limited to 1 MiB per file. A larger file
+  is refused by the kernel with `content.inline_too_large`; the command and the workbench show the
+  kernel's message and nothing is changed.
+
+**Files that also lie in the root room.** The second placement grants nothing (no profile of the
+studio gives rights in the root room), but it is not wanted. An account with the guardian role
+takes such a file out of the root room by moving it from there to the room `studio`:
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -d '{"room": "<id of the room studio>", "from": "<id of the root room>"}' \
+     $SERVER/v1/objects/<file id>/move
+```
+
+`GET /v1/objects/<file id>` lists the rooms of a file in `rooms`. There is no command of its own
+for this.
 
 Commit with git as usual and tag a version; the CI builds the package from the repository (see
 [build-and-test.md](build-and-test.md)).

@@ -27,6 +27,8 @@ and are documented there:
 
 ## Status
 
-This documentation describes the studio as it is built on `main` (package `0.3.0`, built against
-kernel `v0.11.1`; the local tool as in the current 0.11 releases of the kernel). Changes for the
-next kernel version are marked **planned**; their design is still under review and may change.
+This documentation describes the studio package `0.3.1`, built for kernel 0.12 (checked against
+the kernel's `main` branch until `v0.12.0` is tagged), with the local tool `i3cm studio` of that
+kernel. The package `0.3.0` was built for kernel `v0.11.1`; [CHANGELOG.md](../CHANGELOG.md) lists
+every version with its kernel and the known limits. Changes for the next module version (`0.4.0`)
+are marked **planned**.

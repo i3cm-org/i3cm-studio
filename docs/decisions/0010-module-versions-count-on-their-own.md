@@ -1,0 +1,40 @@
+# 0010 — The module counts its versions on its own and names the kernel each one is built for
+
+- Status: accepted
+- Date: 2026-12-07
+
+## Context
+
+The studio is released independently of the kernel. A module version is built and tested against
+one kernel version, and an operator has to know which kernel a package fits. The package manifest
+names the modules a package requires, but no kernel version. Tying the module's numbers to the
+kernel's would force a module release for every kernel release, and a fix of the module alone
+would have no number of its own.
+
+## Decision
+
+1. The module has its own version numbers (SemVer, before 1.0 with the usual freedom for breaking
+   changes). They do not follow the kernel's: `0.3.0` is built for kernel `v0.11.1`, `0.3.1` for
+   kernel 0.12.
+2. Each version names the kernel it is built for, in three places that are raised together:
+   `CHANGELOG.md` (one line "Built for kernel …" per version), `kernel-ref` in the CI workflow, and
+   [build-and-test.md](../developer/build-and-test.md#kernel-version).
+3. A tagged state names a kernel tag or commit in `kernel-ref`, never a branch, so that its run can
+   be repeated.
+4. The version in `ops/Cargo.toml` is the newest version in `CHANGELOG.md`; a test checks it.
+
+## Alternatives considered
+
+- **Module versions equal to kernel versions:** a module release for every kernel release, and no
+  number for a fix of the module alone.
+- **The kernel version in the package manifest:** the manifest has no field for it yet; the module
+  adds one once the kernel defines it.
+
+## Consequences
+
+- Operators read the kernel of a package in `CHANGELOG.md` and in the documentation, not in its
+  version number.
+- Raising the kernel is a change of its own: `kernel-ref`, the header of `ops/wit/module.wit` and
+  the changelog.
+- Until the manifest names a kernel version, nothing stops installing a package on an unsuitable
+  kernel; the documentation has to say which kernel fits.

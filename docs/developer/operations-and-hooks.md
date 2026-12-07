@@ -1,8 +1,9 @@
 # Operations and hooks
 
 `ops/` holds the module's code, a WebAssembly component written in Rust against the kernel's
-module interface (`ops/wit/module.wit`, a copy of the kernel's `wit/compat/module-0.6.6.wit` at the
-kernel tag named in its header). `i3cm/module.ts` declares two operations and the hooks that run
+module interface (`ops/wit/module.wit`, a copy of the kernel's `wit/compat/module-0.6.6.wit`; its
+header names the kernel it is checked against, and kernel 0.12 keeps this world for modules built
+against it). `i3cm/module.ts` declares two operations and the hooks that run
 them on `studio:SourceFile`:
 
 ```ts
