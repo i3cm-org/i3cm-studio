@@ -5,6 +5,13 @@ not follow the kernel's. Each version names the kernel it is built for; see
 [docs/decisions/0010](docs/decisions/0010-module-versions-count-on-their-own.md) and
 [docs/developer/build-and-test.md](docs/developer/build-and-test.md#kernel-version).
 
+## Unreleased
+
+- Both types, `studio:ModuleSource` and `studio:SourceFile`, carry `@noFreeze`: the kernel refuses
+  to freeze a module under development or one of its files (`object.no_freeze`). Needs kernel
+  0.12.0 or later. Sources frozen under `0.3.x` stay frozen. See
+  [decision 0011](docs/decisions/0011-sources-are-never-frozen.md).
+
 ## 0.3.1 — 2026-12-07
 
 Built for kernel 0.12.0: the CI checks the module world and the declarations (`typecat`) against

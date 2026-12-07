@@ -44,6 +44,10 @@ the studio's types:
 
 `GET /v1/rooms` names the module rooms, `studio` among them, and the root room with their ids.
 
+Neither profile grants `freeze`. From `0.4.0` on (planned) sources cannot be frozen at all, even
+by an account that holds `freeze` on all types; with `0.3.1` such an account can freeze them, and
+that cannot be undone. Do not freeze modules or files of the studio.
+
 An assignment at any other room makes the profile act there: it gives rights on the studio's types
 in that room, but no access to the modules in the room `studio`. Assigning needs the right to grant
 rights in the assignment's room (see the kernel's

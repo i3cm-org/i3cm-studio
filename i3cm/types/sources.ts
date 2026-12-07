@@ -1,12 +1,12 @@
-import { ns, hasContent, indexed, unique, partOf, Ref, DateTime } from "@i3cm/lib";
+import { ns, hasContent, indexed, unique, partOf, noFreeze, Ref, DateTime } from "@i3cm/lib";
 
 /**
  * A module under development: the declarative part of one module repository (the files below
  * `i3cm/`), loaded into a development tenant. Name and required modules are read from
  * `i3cm/module.ts`; `revision` is the repository state the local tool saw when loading
- * (for example the output of `git describe`).
+ * (for example the output of `git describe`). Sources are working material and are never frozen.
  */
-@ns("studio")
+@ns("studio") @noFreeze
 export class ModuleSource {
   @unique name!: string;
   revision?: string;
@@ -17,9 +17,10 @@ export class ModuleSource {
 /**
  * One file of a module under development. `path` is relative to `i3cm/` (for example
  * `types/sources.ts`); the content is the file itself. `diskHash` is the SHA-256 of the file on
- * disk at the last load or save, so the local tool can warn before overwriting changes.
+ * disk at the last load or save, so the local tool can warn before overwriting changes. Never
+ * frozen, like its module.
  */
-@ns("studio") @hasContent()
+@ns("studio") @noFreeze @hasContent()
 export class SourceFile {
   @partOf module!: Ref<ModuleSource, "files", "0..n">;
   @indexed path!: string;

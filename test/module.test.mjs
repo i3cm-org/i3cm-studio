@@ -28,6 +28,12 @@ test("types are ModuleSource and SourceFile", () => {
   assert.match(types, /@partOf module!: Ref<ModuleSource, "files", "0\.\.n">/);
 });
 
+test("sources are never frozen: both types carry @noFreeze", () => {
+  assert.match(types, /@ns\("studio"\) @noFreeze\s+export class ModuleSource/);
+  assert.match(types, /@ns\("studio"\) @noFreeze @hasContent\(\)\s+export class SourceFile/);
+  assert.doesNotMatch(types, /@autoFreeze/);
+});
+
 test("profiles name only the module's types", () => {
   for (const t of moduleTs.matchAll(/"(studio:[A-Z]\w*)"/g)) assert.ok(classes.includes(t[1]), t[1]);
 });
