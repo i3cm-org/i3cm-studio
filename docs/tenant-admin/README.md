@@ -52,7 +52,8 @@ rights in the assignment's room (see the kernel's
 - `studio:viewer` suits reviewers who read modules under development without changing them.
 - `studio:developer` is for people and agents who load, edit and save modules. On kernel 0.12.0
   `i3cm studio load` with new files (always the first `load` of a module) also needs the guardian
-  role; developers can create modules and new files in the workbench instead (see
+  role; developers can create modules and new files in the workbench instead (read from the code,
+  not yet tried; see
   [../developer/studio.md](../developer/studio.md#before-you-start)).
 - From kernel 0.12.0 on, the server's source check (`POST /v1/catalog/check`) is open to any
   signed-in account of a development tenant; it needs no profile of the studio. On older kernels

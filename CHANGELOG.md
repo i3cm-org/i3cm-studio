@@ -31,7 +31,7 @@ Known limits:
 - `i3cm studio load` creates new source files without naming their room. On kernel 0.12.0 this
   fails with `rights.denied` for a developer without the guardian role (also the first `load` of a
   module), and for a guardian each new file is also filed in the root room. Developers can create
-  modules and new files in the workbench instead. It works as intended only with a kernel in which `i3cm studio load` names the
+  modules and new files in the workbench instead (read from the code, not yet tried). It works as intended only with a kernel in which `i3cm studio load` names the
   room of new files.
 - The content of a source file is sent inline and is limited to 1 MiB per file; the kernel refuses
   larger files with `content.inline_too_large`.

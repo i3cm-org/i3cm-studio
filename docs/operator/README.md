@@ -29,9 +29,7 @@ The CI builds the package `studio-<version>.tar.gz` on every version tag, signs 
 organization's module signing key (`studio-<version>.tar.gz.sig`) and publishes both as a release
 of this repository. `0.3.1` is the first signed and published package; `0.3.0` was built unsigned
 and has no published package. Download both files of the release and install them on the host of
-the main container, with the same modules directory as the server. On an instance of the start
-tool, follow the start tool's documentation for installing a package you have (on a development instance it
-names the command `dev-install`):
+the main container, with the same modules directory as the server:
 
 ```sh
 i3cm-server module install studio-0.3.1.tar.gz            # signature read from the .sig file
@@ -45,6 +43,10 @@ with one key per line; see the kernel's
 [configuration](https://github.com/i3cm-org/i3cm-base/blob/main/docs/operator/configuration.md)).
 Set it for the server of the main containers permanently, not only for the install command: the
 server checks the signatures of installed modules again at every start.
+
+On an instance of the start tool, do not use the command above; follow the start tool's
+documentation for installing a package you have (on a development instance it names the command
+`dev-install`).
 
 Once a release is listed in the module registry, `i3cm-server module install studio@<version>
 --registry <url>` installs it with checksum and signature from there.
