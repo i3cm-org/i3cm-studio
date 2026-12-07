@@ -28,9 +28,9 @@ another name.
 
 - **Leave freezing to the rights:** the profiles of the studio do not grant `freeze`, but a holder
   of `freeze` on all types could still freeze sources by mistake, and the damage cannot be undone.
-- **A hook on `freeze` that refuses:** it needs module code, and the kernel runs it only for the
-  object named, not for its parts, so a part could still be frozen with another whole. The
-  marker is declarative and the kernel checks it everywhere.
+- **A hook on `freeze` that refuses:** it needs module code and one hook per type, and a missing
+  hook goes unnoticed. The marker is declarative, and the kernel checks it for the object and all
+  its parts.
 - **Freeze released states:** a released state of a module is its tagged package, not its sources
   in a tenant; freezing the sources would add nothing and block further work.
 
@@ -38,10 +38,11 @@ another name.
 
 - Sources stay editable for their whole life in the tenant; history is kept by the kernel's
   versions and by the repository.
-- A type of another module cannot take sources as parts of a whole that gets frozen: the kernel
-  refuses such a freeze at the end of the order.
-- Write locks still apply: a file locked by another holder cannot be written or deleted until the
-  lock is released or expires.
+- A type of another module cannot take sources as parts: the kernel refuses such a declaration
+  when it builds the catalog, and refuses a freeze that would take a source along with
+  `object.no_freeze`.
+- Locks still apply: a file locked by another holder cannot be written or deleted until the lock
+  is released or expires.
 - A source frozen while `0.3.x` was installed stays frozen after the upgrade to `0.4.0`; the marker
   does not thaw it. Such a module can only be saved to the repository and removed by an operator
   (`purge-object` on the module, which takes its files along), then loaded again.

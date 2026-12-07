@@ -91,7 +91,8 @@ back up separately.
   ([decision 0008](../decisions/0008-studio-leaves-the-kernel-repository.md)).
 - With `0.4.0`, module sources are planned to be never frozen
   ([decision 0011](../decisions/0011-sources-are-never-frozen.md)). A source frozen under `0.3.x`
-  stays frozen; remove its module with `purge-object` and load it again.
+  stays frozen; save the module to its repository first, then remove it with `purge-object` and
+  load it again.
 - Before that, the kernel is planned to limit how many source checks run at the same time.
 - Not in kernel 0.12.0, planned for a later 0.12 release:
   - a separate switch for unsigned packages (`I3CM_ALLOW_UNSIGNED_PACKAGES`), so that allowing
