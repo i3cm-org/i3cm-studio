@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repo = new URL("../", import.meta.url);
 const readRepo = (p) => readFileSync(new URL(p, repo), "utf8");
@@ -89,7 +89,8 @@ test("the module code is built against the kernel's module world", () => {
 // The released version in ops/Cargo.toml is the newest version in CHANGELOG.md (a section
 // "Unreleased" does not count), and every version there names the kernel it is built for.
 test("the version matches the newest version in the changelog, and each version names its kernel", () => {
-  const cargo = /^\[package\][^[]*?^version = "([^"]+)"/ms.exec(readRepo("ops/Cargo.toml"))?.[1];
+  const pkg = readRepo("ops/Cargo.toml").split(/^\[/m).find((t) => t.startsWith("package]"));
+  const cargo = pkg && /^version\s*=\s*"([^"]+)"/m.exec(pkg)?.[1];
   assert.ok(cargo, "version in ops/Cargo.toml");
   const lock = /^name = "i3cm-studio"\nversion = "([^"]+)"/m.exec(readRepo("ops/Cargo.lock"))?.[1];
   assert.equal(lock, cargo, "ops/Cargo.lock");
@@ -106,17 +107,22 @@ test("the version matches the newest version in the changelog, and each version 
 // ops/wit/module.wit is the kernel's wit/compat/module-0.6.6.wit from the line `package` on;
 // before it stands only its header comment. The kernel checkout is .i3cm-kernel (where the CI puts
 // it) or $I3CM_KERNEL; without one the test is skipped, except in the CI.
-const kernel = process.env.I3CM_KERNEL ? pathToFileURL(`${resolve(process.env.I3CM_KERNEL)}/`) : new URL(".i3cm-kernel/", repo);
+// A kernel named in $I3CM_KERNEL must hold the file; a wrong path fails instead of skipping.
+const kernelSet = Boolean(process.env.I3CM_KERNEL);
+const kernel = kernelSet ? pathToFileURL(`${resolve(process.env.I3CM_KERNEL)}/`) : new URL(".i3cm-kernel/", repo);
 const compatWit = new URL("wit/compat/module-0.6.6.wit", kernel);
 const inCi = Boolean(process.env.GITHUB_ACTIONS);
-test("the module world is the kernel's copy, unchanged", { skip: !inCi && !existsSync(compatWit) && "no kernel checkout" }, () => {
-  assert.ok(existsSync(compatWit), `${compatWit.pathname} (kernel checkout)`);
-  const fromPackage = (text) => text.slice(text.search(/^package /m));
-  const own = readRepo("ops/wit/module.wit");
-  const head = own.slice(0, own.search(/^package /m));
-  assert.match(head, /^(\/\/.*\n|\s*\n)*$/, "only comments before `package`");
-  assert.ok(own.search(/^package /m) >= 0);
-  assert.equal(fromPackage(own), fromPackage(readFileSync(compatWit, "utf8")));
+test("the module world is the kernel's copy, unchanged", { skip: !inCi && !kernelSet && !existsSync(compatWit) && "no kernel checkout" }, () => {
+  const path = fileURLToPath(compatWit);
+  assert.ok(existsSync(compatWit), `${path} is missing: set I3CM_KERNEL to a kernel checkout`);
+  const fromPackage = (text, name) => {
+    const at = text.search(/^package /m);
+    assert.ok(at >= 0, `${name} has no line \`package\``);
+    return { head: text.slice(0, at), rest: text.slice(at) };
+  };
+  const own = fromPackage(readRepo("ops/wit/module.wit"), "ops/wit/module.wit");
+  assert.match(own.head, /^(\/\/.*\n|\s*\n)*$/, "only comments before `package` in ops/wit/module.wit");
+  assert.equal(own.rest, fromPackage(readFileSync(compatWit, "utf8"), path).rest);
 });
 
 // No names of the people and agents behind the project, no identifiers of the internal workshop
@@ -129,9 +135,10 @@ const files = (dir, rel = "") => readdirSync(new URL(dir, repo), { withFileTypes
 });
 test("the repository holds no internal names", () => {
   const w = (s) => new RegExp(`\\b${s}\\b`);
+  const b = (...parts) => new RegExp(`\\b${parts.join("")}`); // word start, any ending
   const lit = (...parts) => new RegExp(parts.join("").replace(/[.]/g, "\\."));
   const patterns = [
-    lit("Pe", "er "), lit("DE", "C-"), lit("SP", "EC-"), lit("RE", "P-"), w("[K" + "OW]-\\d+"),
+    lit("Pe", "er "), b("DE", "C-"), b("SP", "EC-"), b("RE", "P-"), w("[K" + "OW]-\\d+"),
     lit("Koordi", "nator"), lit("Werk", "statt"), lit("base", "-erp"), w("J" + "SP"),
     w("Fa" + "ble"), w("Son" + "net"), w("Op" + "us"), lit("rust", "compile"), lit("docs", "pell"),
     lit("i3cm-", "solo"), lit("i3cm-", "business"), lit("192.", "168."), lit("a2", "a."),

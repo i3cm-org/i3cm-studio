@@ -12,28 +12,25 @@ is written in a classic IDE; the local `i3cm` program creates scaffolds for it.
   repository (below).
 - A module repository: a directory with `i3cm/module.ts`.
 
-This page describes the package `0.3.1` on kernel 0.12.
+This page describes the package `0.3.1`, built for kernel 0.12.0.
 
-## Development tenants and the operator's switches
+## Development tenants
 
-The studio runs only in development tenants. On kernel 0.12 the operator sets two switches for
-the server (see [../operator/README.md](../operator/README.md)):
+The studio runs only in development tenants. The operator allows them with one switch for the
+server, `I3CM_ALLOW_DEVELOPMENT=true`, and creates them with
+`i3cm-server init-tenant <name> --development` (see [../operator/README.md](../operator/README.md)).
+A tenant is a development tenant from its creation on. The same switch also lets the instance
+install module packages without a trusted signature, with a warning, so packages you build by
+hand for your own modules can be installed there.
 
-- `I3CM_ALLOW_DEVELOPMENT=true` allows development tenants; the operator creates them with
-  `i3cm-server init-tenant <name> --development`.
-- `I3CM_ALLOW_UNSIGNED_PACKAGES=true` lets the instance install unsigned module packages. The
-  studio package itself is signed and does not need it, but packages you build by hand for your own
-  modules are unsigned. On kernel 0.11 the first switch allowed both; on kernel 0.12 a development
-  instance that should load your own unsigned modules needs both.
+When i3cm runs through the start tool, `I3CM_ALLOW_DEVELOPMENT` is an environment variable of the
+server container; set it as the [i3cm-start](https://github.com/i3cm-org/i3cm-start)
+documentation describes for server settings.
 
-When i3cm runs through `i3cm-start`, both are environment variables of the server container; set
-them the way the `i3cm-start` documentation describes for server settings.
-
-An existing instance can also be switched to development mode later, by a person at the machine
-or by the operator's administrator through the API. There is no way back. The studio offers no
-page or command for it; the kernel's
-[operator documentation](https://github.com/i3cm-org/i3cm-base/tree/main/docs/operator) describes
-the switch.
+**Not in kernel 0.12.0, planned for a later 0.12 release:** a separate switch for unsigned
+packages, so that allowing development tenants no longer allows unsigned packages by itself, and
+switching an existing instance to development mode later, with no way back. This page is updated
+when the kernel provides them.
 
 ## Profiles and rooms
 
@@ -49,10 +46,11 @@ everything the studio stores lies there.
 
 [../tenant-admin/README.md](../tenant-admin/README.md) shows the calls.
 
-**Source check.** On kernel 0.12 any signed-in account of a development tenant may call the
-server's source check (`POST /v1/catalog/check`); it needs no profile of the studio. In other
-tenants the check is refused. Kernel 0.12 does not limit how many checks run at the same time;
-each check is bounded in size and time.
+**Source check.** From kernel 0.12.0 on, any signed-in account of a development tenant may
+call the server's source check (`POST /v1/catalog/check`); it needs no profile of the studio. On
+older kernels only guardians and accounts that may write `studio:SourceFile` may call it. In other
+tenants the check is refused. Kernel 0.12.0 does not limit how many checks run at the same
+time; each check is bounded in size and time.
 
 ## The studio page
 
@@ -123,7 +121,7 @@ Known limits:
   are not told apart: a `load` from one clone does not count as a change in the tenant for the
   other, so a `save` from the other overwrites without a warning.
 - `load` creates new source files without naming their room; only the module itself gets the room
-  `studio`. On kernel 0.12 a new file then needs `create` in the root room: for a developer without
+  `studio`. On kernel 0.12.0 a new file then needs `create` in the root room: for a developer without
   the guardian role `load` fails as soon as it would create a file, and for a guardian every new
   file lies in the root room as well as in `studio`. Loading works as intended only with a kernel
   in which `i3cm studio load` names the room of new files. Files changed or deleted by `load` are

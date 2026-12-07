@@ -52,8 +52,8 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
 ```
 
 `X.Y.Z` is the package version, for example `0.3.1`. A package built by hand has no signature.
-Kernel 0.12 installs it only where the operator allows unsigned packages
-(`I3CM_ALLOW_UNSIGNED_PACKAGES`); other instances refuse it (see the kernel's operator
+Kernel 0.12.0 installs it only on a development instance (`I3CM_ALLOW_DEVELOPMENT`), with a
+warning; other instances refuse it (see the kernel's operator
 documentation). A package built by hand is for local tries: it may contain
 local paths, which the CI build removes. Publish only what the CI builds.
 
@@ -68,10 +68,10 @@ tagged state names a kernel tag or commit in `kernel-ref`, never a branch.
 | Module | Built for kernel |
 |---|---|
 | `0.1.0` | `v0.7.0` |
-| `0.2.0` | `v0.8.3` (no package of the module; the work went into the kernel's local tool) |
-| `0.3.0` | `v0.11.1` |
-| `0.3.1` | 0.12 (checked against the kernel's `main` branch until `v0.12.0` is tagged) |
+| `0.2.0` | `v0.8.3` (never released as a module package; the milestone was delivered inside the kernel's local tool) |
+| `0.3.0` | 0.11 (the kernel's default branch at the time, around `v0.11.1`) |
+| `0.3.1` | 0.12.0 (until that tag exists, the CI checks the module world and `typecat` against the kernel's `main` branch) |
 
-The module code uses the module world `i3cm:module@0.6.6`. Kernel 0.12 keeps this world for
+The module code uses the module world `i3cm:module@0.6.6`. Kernel 0.12.0 keeps this world for
 modules built against it, in `wit/compat/module-0.6.6.wit`; `ops/wit/module.wit` is a copy of that
 file, and a test compares the two.

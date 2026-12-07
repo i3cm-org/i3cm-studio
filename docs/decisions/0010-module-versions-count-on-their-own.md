@@ -14,8 +14,8 @@ would have no number of its own.
 ## Decision
 
 1. The module has its own version numbers (SemVer, before 1.0 with the usual freedom for breaking
-   changes). They do not follow the kernel's: `0.3.0` is built for kernel `v0.11.1`, `0.3.1` for
-   kernel 0.12.
+   changes). They do not follow the kernel's: `0.3.0` is built for kernel 0.11, `0.3.1` for
+   kernel 0.12.0.
 2. Each version names the kernel it is built for, in three places that are raised together:
    `CHANGELOG.md` (one line "Built for kernel …" per version), `kernel-ref` in the CI workflow, and
    [build-and-test.md](../developer/build-and-test.md#kernel-version).

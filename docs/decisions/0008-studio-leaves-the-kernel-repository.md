@@ -26,11 +26,11 @@ the workbench becomes module code, and who may call the source check. They are a
    client of the public API and knows only the names of the module's types, reference end and
    room; the kernel's build depends on no file of the studio. Moving it out is left for later.
 5. Any signed-in account of a development tenant may call the source check; it needs no profile of
-   the studio (see [0009](0009-sources-checked-on-the-server.md)).
+   the studio. Kernel 0.12.0 implements this (see [0009](0009-sources-checked-on-the-server.md)).
 
 The delivery comes in this order, each step a working state of its own:
 
-1. `0.3.1`: the current module, checked and documented for kernel 0.12; the workbench is still
+1. `0.3.1`: the current module, built and documented for kernel 0.12.0; the workbench is still
    the kernel's component and the package is installed by hand.
 2. The kernel offers what the module's browser code needs from the frame, and limits how many
    source checks run at the same time.

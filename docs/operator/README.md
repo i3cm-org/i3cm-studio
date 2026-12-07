@@ -12,25 +12,13 @@ operator allows development tenants per instance and creates them:
 I3CM_ALLOW_DEVELOPMENT=true i3cm-server init-tenant acme-dev --development
 ```
 
-`I3CM_ALLOW_DEVELOPMENT` must be set for the server too. The flag is a convenience, not a security
-boundary: run development tenants on an instance of their own, never next to business data.
-
-Kernel 0.12 has two switches where kernel 0.11 had one:
-
-| Switch | Allows |
-|---|---|
-| `I3CM_ALLOW_DEVELOPMENT=true` | development tenants (and with them the studio) |
-| `I3CM_ALLOW_UNSIGNED_PACKAGES=true` | installing module packages without a trusted signature |
-
-On kernel 0.11 the first switch also allowed unsigned packages. The studio package `0.3.1` is
-signed and needs only the first switch; developers who install packages of their own modules
-built by hand need the second as well.
-
-An instance that runs without development mode can be switched to it later, with no way back: by
-a person at the machine or by the operator's administrator through the API. The kernel's
-[operator documentation](https://github.com/i3cm-org/i3cm-base/tree/main/docs/operator) describes
-the switches, the later switch to development mode, development tenants and installing modules in
-full.
+`I3CM_ALLOW_DEVELOPMENT` must be set for the server too. On such an instance the kernel also
+installs module packages without a trusted signature, with a warning, so that a module under
+development need not be signed for every build. The flag is a convenience, not a security
+boundary: run development tenants on an instance of their own, never next to business data. A
+tenant is a development tenant from its creation on (`--development`). The kernel's
+[operator documentation](https://github.com/i3cm-org/i3cm-base/blob/main/docs/operator/tenants-and-modules.md)
+describes development tenants and installing modules in full.
 
 ## Install the package
 
@@ -44,9 +32,12 @@ the main container, with the same modules directory as the server:
 i3cm-server module install studio-0.3.1.tar.gz            # signature read from the .sig file
 ```
 
-A kernel that has the organization's key built in accepts the signed package without further
-settings. On a kernel without it, configure the organization's key as trusted (see the kernel's
-operator documentation) or allow unsigned packages with `I3CM_ALLOW_UNSIGNED_PACKAGES`.
+Kernel 0.12.0 can build in the organization's public key, but does not carry the key yet. To
+install the package as signed, give the kernel the organization's public key (hex) as a trusted
+key, in `I3CM_TRUSTED_KEYS` or in the file named by `I3CM_TRUSTED_KEYS_FILE` (one key per line;
+see the kernel's [configuration](https://github.com/i3cm-org/i3cm-base/blob/main/docs/operator/configuration.md)).
+Without it, a development instance (`I3CM_ALLOW_DEVELOPMENT`) installs the package as untrusted,
+with a warning; other instances refuse it.
 
 Once a release is listed in the module registry, `i3cm-server module install studio@<version>
 --registry <url>` installs it with checksum and signature from there.
@@ -55,7 +46,7 @@ The module is in force after the next start of the main containers. Then a tenan
 of a development tenant can activate it (see [../tenant-admin/README.md](../tenant-admin/README.md)).
 
 The package needs the module `base` and a kernel that supports the module interface
-`i3cm:module@0.6.6`. `0.3.1` is built for kernel 0.12; `0.3.0` was built for kernel `v0.11.1`
+`i3cm:module@0.6.6`. `0.3.1` is built for kernel 0.12.0; `0.3.0` was built for the 0.11 kernel
 ([CHANGELOG.md](../../CHANGELOG.md) lists the kernel of every version). The package manifest does
 not name a kernel version, so the kernel does not check this; install the version that fits.
 
@@ -65,8 +56,9 @@ The workbench checks unsaved sources with the kernel's `POST /v1/catalog/check`.
 them with `node` and `typecat`; the kernel image sets everything it needs. Outside the image set
 `I3CM_NODE`, `I3CM_TYPECAT` and `I3CM_TYPES_DIR` (see the kernel's
 [configuration](https://github.com/i3cm-org/i3cm-base/blob/main/docs/operator/configuration.md)).
-The check builds declarations sent by the caller on the server. On kernel 0.12 it is open in
-development tenants to any signed-in account, and refused in other tenants. Kernel 0.12 does not
+The check builds declarations sent by the caller on the server. From kernel 0.12.0 on it is
+open in development tenants to any signed-in account (on older kernels only to guardians and
+whoever may write `studio:SourceFile`), and refused in other tenants. Kernel 0.12.0 does not
 yet limit how many checks run at the same time; each check is bounded in size and time, so the
 risk is load on a development instance from a signed-in account, not access to data.
 
@@ -85,4 +77,12 @@ back up separately.
   without development tenants has the package but no active studio
   ([decision 0008](../decisions/0008-studio-leaves-the-kernel-repository.md)).
 - Before that, the kernel is planned to limit how many source checks run at the same time.
+- Not in kernel 0.12.0, planned for a later 0.12 release:
+  - a separate switch for unsigned packages (`I3CM_ALLOW_UNSIGNED_PACKAGES`), so that allowing
+    development tenants no longer allows unsigned packages by itself;
+  - switching an existing instance to development mode later, with no way back;
+  - the organization's public key built into the kernel, so that signed packages install without
+    configuring a trusted key.
+
+  This page is updated when the kernel provides them.
 - The local tool `i3cm studio` stays part of the kernel's program.

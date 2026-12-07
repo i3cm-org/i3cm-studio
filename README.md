@@ -37,7 +37,7 @@ templates and, in `ops/`, the module code (Rust, WebAssembly): two hooks that ke
 source file inside `i3cm/` and unique within its module. The browser components and the
 `i3cm studio` / `i3cm scaffold` commands belong to the i3cm kernel.
 
-Version: `0.3.1`, built for kernel 0.12. The module counts its versions on its own;
+Version: `0.3.1`, built for kernel 0.12.0. The module counts its versions on its own;
 [CHANGELOG.md](CHANGELOG.md) names the kernel each version is built for and its known limits.
 
 - Documentation: [docs/README.md](docs/README.md) (architecture, working with the studio, types,

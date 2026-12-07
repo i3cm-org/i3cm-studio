@@ -7,45 +7,50 @@ not follow the kernel's. Each version names the kernel it is built for; see
 
 ## 0.3.1
 
-Built for kernel 0.12 (checked against the kernel's `main` branch until `v0.12.0` is tagged).
+Built for kernel 0.12.0. Until that tag exists, the CI checks the module world and the
+declarations (`typecat`) against the kernel's `main` branch.
 
-- Same types, profiles, hooks and page as `0.3.0`, rebuilt and checked against kernel 0.12. The
-  module code still uses the module world `i3cm:module@0.6.6`, which kernel 0.12 keeps for
-  modules built against it.
-- The package is signed by the CI on the tag. An instance whose kernel has the organization's key
-  built in installs it without further settings; otherwise install it with its signature file and
-  the organization's key configured as trusted, or allow unsigned packages.
-- Documentation for kernel 0.12: assigning the profiles under rights per room, who may run the
-  source check, the two operator switches (development tenants, unsigned packages), switching an
-  instance to development mode later.
+- Same types, profiles, hooks and page as `0.3.0`. The module code still uses the module world
+  `i3cm:module@0.6.6`, which kernel 0.12.0 keeps for modules built against it.
+- The package is signed by the CI on the tag. Kernel 0.12.0 does not carry the organization's key
+  yet: configure it as a trusted key (`I3CM_TRUSTED_KEYS` or `I3CM_TRUSTED_KEYS_FILE`), or install
+  the package on a development instance, which accepts it with a warning.
+- Documentation for kernel 0.12.0: assigning the profiles under rights per room; the source check
+  is open to any signed-in account of a development tenant (from kernel 0.12.0 on); development
+  tenants and unsigned packages still share one switch, `I3CM_ALLOW_DEVELOPMENT`. A separate
+  switch for unsigned packages, switching an instance to development mode later and the built-in
+  organization key are planned for a later 0.12 release of the kernel.
 - Tests: the version in `ops/Cargo.toml` matches this file; `ops/wit/module.wit` matches the
   kernel's copy of the world; no internal names in the repository.
 
 Known limits:
 
-- `i3cm studio load` creates new source files without naming their room. On kernel 0.12 this fails
-  for a developer without the guardian role, and for a guardian each new file is also filed in the
-  root room. It works as intended only with a kernel in which `i3cm studio load` names the room of
-  new files.
+- `i3cm studio load` creates new source files without naming their room. On kernel 0.12.0 this
+  fails for a developer without the guardian role, and for a guardian each new file is also filed
+  in the root room. It works as intended only with a kernel in which `i3cm studio load` names the
+  room of new files.
 - The content of a source file is sent inline and is limited to 1 MiB per file; the kernel refuses
   larger files with `content.inline_too_large`.
 - The kernel's source check has no limit on the number of checks running at the same time.
 
 ## 0.3.0
 
-Built for kernel `v0.11.1`.
+Built for kernel 0.11: against the kernel's default branch at the time, around `v0.11.1` (the CI
+named `v0.11.1` explicitly only after the tag).
 
 - Module code (`ops/`, Rust, WebAssembly component against `i3cm:module@0.6.6`): the hooks
   `checkPath` (a source file's path stays inside `i3cm/`) and `checkUnique` (paths are unique
   within a module).
-- CI packs the module on a tag. The package was not signed and not published.
+- CI packs the module on a tag. The signing key was not yet configured, so the package was not
+  signed and not published.
 
 ## 0.2.0
 
-Built for kernel `v0.8.3`.
+Built for kernel `v0.8.3`, the kernel release its end-to-end test ran with.
 
-- No package of the module: the work of this version, `i3cm studio register` (server and tenant
-  per repository), went into the kernel's local tool.
+- Not released as a module package and never tagged in this repository: the work of this
+  milestone, `i3cm studio register` (server and tenant per repository), was delivered inside the
+  kernel's local tool.
 
 ## 0.1.0
 
