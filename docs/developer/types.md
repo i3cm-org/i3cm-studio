@@ -9,7 +9,7 @@ A module under development: the declarative part of one module repository, loade
 development tenant.
 
 ```ts
-@ns("studio")
+@ns("studio") @noFreeze
 export class ModuleSource {
   @unique name!: string;        // module name, as in i3cm/module.ts
   revision?: string;            // repository state when loaded: `git describe --always --dirty`
@@ -27,7 +27,7 @@ from tags in the module repository.
 One file below `i3cm/` of a module under development.
 
 ```ts
-@ns("studio") @hasContent()
+@ns("studio") @noFreeze @hasContent()
 export class SourceFile {
   @partOf module!: Ref<ModuleSource, "files", "0..n">;
   @indexed path!: string;       // relative to i3cm/, e.g. "types/sources.ts"
@@ -45,6 +45,14 @@ export class SourceFile {
   [operations-and-hooks.md](operations-and-hooks.md)).
 - **`diskHash`:** written by the local tool at each load and save. Comparing it with the hash of
   the content in the tenant and on disk tells which side changed since then.
+
+## Never frozen
+
+Both types carry `@noFreeze` (from `0.4.0`): sources are working material, and a frozen module
+could never be loaded or saved again. A request to freeze a module or a file is refused by the
+kernel with `object.no_freeze`. The kernel allows `@noFreeze` on a part only if the whole carries
+it too, so both types carry it. Neither type uses `@autoFreeze` or derived texts. See
+[decision 0011](../decisions/0011-sources-are-never-frozen.md).
 
 ## Aspect `studio:sources`
 

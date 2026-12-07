@@ -21,3 +21,4 @@ decision was written down. A record with the status `proposed` names its open qu
 | [0008](0008-studio-leaves-the-kernel-repository.md) | The studio leaves the kernel repository | accepted |
 | [0009](0009-sources-checked-on-the-server.md) | Sources are checked on the server, in their unsaved state | accepted |
 | [0010](0010-module-versions-count-on-their-own.md) | The module counts its versions on its own and names the kernel each one is built for | accepted |
+| [0011](0011-sources-are-never-frozen.md) | Module sources are never frozen | accepted |
