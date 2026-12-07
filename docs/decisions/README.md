@@ -17,6 +17,7 @@ decision was written down. A record with the status `proposed` names its open qu
 | [0004](0004-development-tenants-only.md) | The studio runs only in development tenants | accepted |
 | [0005](0005-path-rules-in-the-server.md) | The server enforces the path rules of source files | accepted |
 | [0006](0006-connection-per-repository.md) | Server and tenant per repository, tokens per server and tenant outside it | accepted |
-| [0007](0007-workbench-as-kernel-component.md) | The source workbench is a general component of the kernel | accepted |
-| [0008](0008-studio-leaves-the-kernel-repository.md) | The studio leaves the kernel repository | proposed |
+| [0007](0007-workbench-as-kernel-component.md) | The source workbench is a general component of the kernel | accepted (for `0.3.x`; to be superseded by 0008 with `0.4.0`) |
+| [0008](0008-studio-leaves-the-kernel-repository.md) | The studio leaves the kernel repository | accepted |
 | [0009](0009-sources-checked-on-the-server.md) | Sources are checked on the server, in their unsaved state | accepted |
+| [0010](0010-module-versions-count-on-their-own.md) | The module counts its versions on its own and names the kernel each one is built for | accepted |

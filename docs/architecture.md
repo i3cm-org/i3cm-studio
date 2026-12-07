@@ -40,7 +40,9 @@ module repository (git)            development tenant
 ```
 
 1. `i3cm studio load` makes the tenant equal to the files below `i3cm/` on disk, in one order (all
-   or nothing). It stops if a file in the tenant was changed since the last load or save.
+   or nothing). It stops if a file in the tenant was changed since the last load or save. On
+   kernel 0.12.0 a `load` that creates files needs the guardian role, because it does not name the
+   room of new files (see [developer/studio.md](developer/studio.md#before-you-start)).
 2. People and agents change the files in the tenant: in the workbench, through the file system or
    through the API. The workbench sends the unsaved state of all files to the source check after
    each change and shows every issue, not only the first.
@@ -82,18 +84,21 @@ development tenant, and only an operator who allows development tenants can crea
 
 ## Planned
 
-Decided direction for the next kernel version (0.12): the studio leaves the kernel repository and
-comes back into the kernel image as a package of its own ([decision 0008](decisions/0008-studio-leaves-the-kernel-repository.md),
-proposed). Being bundled with the image does not make it mandatory. The design under review would
-move the workbench into this repository as browser code of the module, while the kernel keeps the
-general building blocks (editor, diagram, issue list, a source check that is not tied to the
-studio's types). The page, colours, icons and the protection of objects follow the 0.12 kernel.
-None of this is built yet.
+Decided ([decision 0008](decisions/0008-studio-leaves-the-kernel-repository.md), accepted): the
+studio leaves the kernel repository and comes back into the kernel image as a package of its own.
 
-**Open questions.** These are not decided; this page is updated when they are.
+1. The workbench becomes browser code of this module, with its tests. The kernel keeps the
+   general building blocks (editor, diagram, issue list, a source check for development tenants
+   that is not tied to the studio's types).
+2. Once bundled, the studio is active by itself only in development tenants, and never in other
+   tenants.
+3. The local tool `i3cm studio` stays part of the kernel's program for kernel 0.12.
+4. Any signed-in account of a development tenant may call the source check; kernel 0.12.0
+   already does this.
 
-1. Whether the studio is active in every tenant, only in development tenants, or activated by hand
-   once it ships with the kernel image.
-2. Whether the local tool `i3cm studio` stays part of the kernel's program or ships with the module.
-3. Whether the workbench becomes browser code of the module or stays a component of the kernel.
-4. Who may call the source check.
+The delivery comes in this order: `0.3.1`, the current module for kernel 0.12.0 with the
+kernel's workbench and installed by hand; then the kernel offers what the module's browser code
+needs from the frame and limits how many source checks run at the same time; then `0.4.0` with the
+workbench as module code, bundled with the image of a kernel version after 0.12.0; only then the
+kernel removes its copy of the workbench. The page, colours, icons and the protection of objects
+follow with `0.4.0`. None of the steps after `0.3.1` is built yet.
