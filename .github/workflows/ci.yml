@@ -1,7 +1,7 @@
 # CI of the studio module (i3cm/ declarative part, ops/ WASM component). Checks every push on
 # the organization's self-hosted runners; on a tag v<x.y.z> packs the module (unsigned) in the build, then signs it on a
-# GitHub-hosted runner and publishes it. Checked against the kernel named in kernel-ref below: the kernel's main
-# branch until its tag v0.12.0 exists; a tagged state names a kernel tag or commit, never a branch.
+# GitHub-hosted runner and publishes it. Checked against the kernel named in kernel-ref below; a tagged state
+# names a kernel tag or commit, never a branch. The shared workflows are pinned to a commit.
 name: ci
 
 on:
@@ -14,22 +14,20 @@ permissions:
 
 jobs:
   ci:
-    # Before the first tag: pin to a commit SHA of i3cm-org/.github instead of @main.
-    uses: i3cm-org/.github/.github/workflows/push.yml@main
+    uses: i3cm-org/.github/.github/workflows/push.yml@43f94ac57717b1277ef82bc1d9e7d6a51946f911
     with:
       kind: module
       public: false
       tag-runner: github                 # tag builds on GitHub-hosted runners
       rust-toolchain: stable
       typecat: true
-      kernel-ref: main                   # the kernel version this module is built and tested against
+      kernel-ref: v0.12.0                # the kernel version this module is built and tested against
       lint-command: node --test test/*.test.mjs
 
   release:
     needs: ci
     if: github.ref_type == 'tag' && github.event_name == 'push'
-    # Before the first tag: pin to a commit SHA of i3cm-org/.github instead of @main.
-    uses: i3cm-org/.github/.github/workflows/release.yml@main
+    uses: i3cm-org/.github/.github/workflows/release.yml@43f94ac57717b1277ef82bc1d9e7d6a51946f911
     permissions:
       contents: write
       packages: write                    # requested by the image jobs of release.yml (skipped for modules)

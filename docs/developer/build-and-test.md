@@ -72,7 +72,7 @@ kernel tag or commit in `kernel-ref`, never a branch.
 | `0.1.0` | `v0.7.0` |
 | `0.2.0` | `v0.8.3` (never released as a module package; the milestone was delivered inside the kernel's local tool) |
 | `0.3.0` | 0.11 (the kernel's default branch at the time, around `v0.11.1`) |
-| `0.3.1` | 0.12.0 (until that tag exists, the CI checks the module world and `typecat` against the kernel's `main` branch) |
+| `0.3.1` | 0.12.0 (`kernel-ref: v0.12.0`) |
 
 The module code uses the module world `i3cm:module@0.6.6`. Kernel 0.12.0 keeps this world for
 modules built against it, in `wit/compat/module-0.6.6.wit`; `ops/wit/module.wit` is a copy of that

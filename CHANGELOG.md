@@ -5,10 +5,10 @@ not follow the kernel's. Each version names the kernel it is built for; see
 [docs/decisions/0010](docs/decisions/0010-module-versions-count-on-their-own.md) and
 [docs/developer/build-and-test.md](docs/developer/build-and-test.md#kernel-version).
 
-## 0.3.1
+## 0.3.1 — 2026-12-07
 
-Built for kernel 0.12.0. Until that tag exists, the CI checks the module world and the
-declarations (`typecat`) against the kernel's `main` branch.
+Built for kernel 0.12.0: the CI checks the module world and the declarations (`typecat`) against
+the kernel's tag `v0.12.0`.
 
 - Same types, profiles, hooks and page as `0.3.0`. The module code still uses the module world
   `i3cm:module@0.6.6`, which kernel 0.12.0 keeps for modules built against it.
