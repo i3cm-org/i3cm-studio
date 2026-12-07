@@ -12,7 +12,10 @@ operator allows development tenants per instance and creates them:
 I3CM_ALLOW_DEVELOPMENT=true i3cm-server init-tenant acme-dev --development
 ```
 
-`I3CM_ALLOW_DEVELOPMENT` must be set for the server too. On such an instance the kernel also
+`I3CM_ALLOW_DEVELOPMENT` must be set for the server too. An instance started with the start tool
+([i3cm-start](https://github.com/i3cm-org/i3cm-start)) as `up single --development` is a
+development instance with a development tenant (`dev` by default); the start tool sets the switch
+itself, do not set it by hand there, and the mode is fixed at the first start. On such an instance the kernel also
 installs module packages without a trusted signature, with a warning, so that a module under
 development need not be signed for every build. The flag is a convenience, not a security
 boundary: run development tenants on an instance of their own, never next to business data. A
@@ -26,21 +29,29 @@ The CI builds the package `studio-<version>.tar.gz` on every version tag, signs 
 organization's module signing key (`studio-<version>.tar.gz.sig`) and publishes both as a release
 of this repository. `0.3.1` is the first signed and published package; `0.3.0` was built unsigned
 and has no published package. Download both files of the release and install them on the host of
-the main container, with the same modules directory as the server:
+the main container, with the same modules directory as the server. On an instance of the start
+tool, follow the start tool's documentation for installing a package you have (on a development instance it
+names the command `dev-install`):
 
 ```sh
 i3cm-server module install studio-0.3.1.tar.gz            # signature read from the .sig file
 ```
 
-Kernel 0.12.0 can build in the organization's public key, but does not carry the key yet. To
-install the package as signed, give the kernel the organization's public key (hex) as a trusted
-key, in `I3CM_TRUSTED_KEYS` or in the file named by `I3CM_TRUSTED_KEYS_FILE` (one key per line;
-see the kernel's [configuration](https://github.com/i3cm-org/i3cm-base/blob/main/docs/operator/configuration.md)).
-Without it, a development instance (`I3CM_ALLOW_DEVELOPMENT`) installs the package as untrusted,
-with a warning; other instances refuse it.
+Kernel 0.12.0 does not carry the organization's public key yet, and the key is not published
+yet. The normal way for `0.3.1` is therefore a development instance, which installs the package
+without a trusted signature, with a warning; other instances refuse it. Once the key is published,
+it can be given to the kernel as a trusted key (`I3CM_TRUSTED_KEYS`, or `I3CM_TRUSTED_KEYS_FILE`
+with one key per line; see the kernel's
+[configuration](https://github.com/i3cm-org/i3cm-base/blob/main/docs/operator/configuration.md)).
+Set it for the server of the main containers permanently, not only for the install command: the
+server checks the signatures of installed modules again at every start.
 
 Once a release is listed in the module registry, `i3cm-server module install studio@<version>
 --registry <url>` installs it with checksum and signature from there.
+
+**Upgrading from 0.3.0:** install `0.3.1` over it. Types, profiles, hooks and the room are
+unchanged; there is nothing to migrate, and existing modules, files and assignments stay as they
+are.
 
 The module is in force after the next start of the main containers. Then a tenant administrator
 of a development tenant can activate it (see [../tenant-admin/README.md](../tenant-admin/README.md)).

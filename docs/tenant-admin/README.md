@@ -22,17 +22,19 @@ development tenant the kernel refuses with `module.development_only`.
 | `studio:developer` | also `write`, `create` and `delete` on both (includes `studio:viewer`) |
 
 Give the profiles to a group or an account. From kernel 0.12.0 on rights act per room, and both
-profiles name the fixed room `studio`. There are two ways to assign them, with the same effect:
+profiles name the fixed room `studio`. There are two ways to assign them, with the same rights on
+the studio's types:
 
-- **Without a room**, by an account with the guardian role. The assignment lies in the root room,
-  and each right of the profile acts at the room `studio`:
+- **Without a room**, by an account with the right to grant rights at the root room (a guardian
+  such as `base:admin` has it). The assignment lies in the root room, and each right of the
+  profile acts at the room `studio`; the carrier can also read the root room itself:
 
   ```sh
   curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
        -d '{"profile": "studio:developer", "carrier": "<group or account id>"}' $SERVER/v1/assignments
   ```
 
-- **At the room `studio`**, by an account that may grant rights there but has no guardian role:
+- **At the room `studio`**, by an account with the right to grant rights there:
 
   ```sh
   curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
@@ -40,13 +42,18 @@ profiles name the fixed room `studio`. There are two ways to assign them, with t
        $SERVER/v1/assignments
   ```
 
+`GET /v1/rooms` names the module rooms, `studio` among them, and the root room with their ids.
+
 An assignment at any other room makes the profile act there: it gives rights on the studio's types
 in that room, but no access to the modules in the room `studio`. Assigning needs the right to grant
 rights in the assignment's room (see the kernel's
 [tenant administration documentation](https://github.com/i3cm-org/i3cm-base/blob/main/docs/tenant-admin/profiles-and-rights.md)).
 
 - `studio:viewer` suits reviewers who read modules under development without changing them.
-- `studio:developer` is for people and agents who load, edit and save modules.
+- `studio:developer` is for people and agents who load, edit and save modules. On kernel 0.12.0
+  `i3cm studio load` with new files (always the first `load` of a module) also needs the guardian
+  role; developers can create modules and new files in the workbench instead (see
+  [../developer/studio.md](../developer/studio.md#before-you-start)).
 - From kernel 0.12.0 on, the server's source check (`POST /v1/catalog/check`) is open to any
   signed-in account of a development tenant; it needs no profile of the studio. On older kernels
   it is open to guardians and to whoever may write `studio:SourceFile`.

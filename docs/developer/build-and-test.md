@@ -51,8 +51,9 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
      --wasm ops/target/wasm32-wasip2/release/i3cm_studio.wasm --version X.Y.Z --out dist
 ```
 
-`X.Y.Z` is the package version, for example `0.3.1`. A package built by hand has no signature.
-Kernel 0.12.0 installs it only on a development instance (`I3CM_ALLOW_DEVELOPMENT`), with a
+`X.Y.Z` is the package version, for example `0.3.1`. Without a signing key the package is
+unsigned, and a key of your own is not trusted unless the instance is told so. Kernel 0.12.0
+installs such a package only on a development instance (`I3CM_ALLOW_DEVELOPMENT`), with a
 warning; other instances refuse it (see the kernel's operator
 documentation). A package built by hand is for local tries: it may contain
 local paths, which the CI build removes. Publish only what the CI builds.
@@ -61,9 +62,10 @@ local paths, which the CI build removes. Publish only what the CI builds.
 
 The module counts its versions on its own (SemVer); they do not follow the kernel's (see
 [decision 0010](../decisions/0010-module-versions-count-on-their-own.md)). Each version is built
-and tested against one kernel, named in `kernel-ref` of the CI workflow, in the header of
-`ops/wit/module.wit` and in [CHANGELOG.md](../../CHANGELOG.md). Raise them on purpose, together. A
-tagged state names a kernel tag or commit in `kernel-ref`, never a branch.
+and tested against one kernel. The decision lists every place that names it ([CHANGELOG.md](../../CHANGELOG.md),
+`kernel-ref` of the CI workflow, the header of `ops/wit/module.wit`, the table below and the
+version notes in the other documents); raise them on purpose, together. A tagged state names a
+kernel tag or commit in `kernel-ref`, never a branch.
 
 | Module | Built for kernel |
 |---|---|

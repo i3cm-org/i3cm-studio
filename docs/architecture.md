@@ -40,7 +40,9 @@ module repository (git)            development tenant
 ```
 
 1. `i3cm studio load` makes the tenant equal to the files below `i3cm/` on disk, in one order (all
-   or nothing). It stops if a file in the tenant was changed since the last load or save.
+   or nothing). It stops if a file in the tenant was changed since the last load or save. On
+   kernel 0.12.0 a `load` that creates files needs the guardian role, because it does not name the
+   room of new files (see [developer/studio.md](developer/studio.md#before-you-start)).
 2. People and agents change the files in the tenant: in the workbench, through the file system or
    through the API. The workbench sends the unsaved state of all files to the source check after
    each change and shows every issue, not only the first.

@@ -16,9 +16,13 @@ would have no number of its own.
 1. The module has its own version numbers (SemVer, before 1.0 with the usual freedom for breaking
    changes). They do not follow the kernel's: `0.3.0` is built for kernel 0.11, `0.3.1` for
    kernel 0.12.0.
-2. Each version names the kernel it is built for, in three places that are raised together:
-   `CHANGELOG.md` (one line "Built for kernel …" per version), `kernel-ref` in the CI workflow, and
-   [build-and-test.md](../developer/build-and-test.md#kernel-version).
+2. Each version names the kernel it is built for. These places are raised together:
+   - `CHANGELOG.md`: one line "Built for kernel …" per version;
+   - `kernel-ref` in `.github/workflows/ci.yml`;
+   - the header comment of `ops/wit/module.wit`;
+   - the table in [build-and-test.md](../developer/build-and-test.md#kernel-version);
+   - the version and kernel named in `README.md`, `docs/README.md`, `docs/developer/studio.md`
+     and `docs/operator/README.md`.
 3. A tagged state names a kernel tag or commit in `kernel-ref`, never a branch, so that its run can
    be repeated.
 4. The version in `ops/Cargo.toml` is the newest version in `CHANGELOG.md`; a test checks it.
@@ -34,7 +38,7 @@ would have no number of its own.
 
 - Operators read the kernel of a package in `CHANGELOG.md` and in the documentation, not in its
   version number.
-- Raising the kernel is a change of its own: `kernel-ref`, the header of `ops/wit/module.wit` and
-  the changelog.
+- Raising the kernel is a change of its own, in all places of point 2. A test holds only the
+  version against `CHANGELOG.md`; the other places are kept in step by hand.
 - Until the manifest names a kernel version, nothing stops installing a package on an unsuitable
   kernel; the documentation has to say which kernel fits.

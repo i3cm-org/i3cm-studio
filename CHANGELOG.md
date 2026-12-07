@@ -13,8 +13,11 @@ declarations (`typecat`) against the kernel's `main` branch.
 - Same types, profiles, hooks and page as `0.3.0`. The module code still uses the module world
   `i3cm:module@0.6.6`, which kernel 0.12.0 keeps for modules built against it.
 - The package is signed by the CI on the tag. Kernel 0.12.0 does not carry the organization's key
-  yet: configure it as a trusted key (`I3CM_TRUSTED_KEYS` or `I3CM_TRUSTED_KEYS_FILE`), or install
-  the package on a development instance, which accepts it with a warning.
+  and the key is not published yet, so the normal way is a development instance, which installs
+  the package with a warning. A key given later as a trusted key must be set for the server
+  permanently, because the server checks installed modules again at every start.
+- Upgrading from `0.3.0`: install over it; types, profiles, hooks and the room are unchanged, and
+  there is nothing to migrate.
 - Documentation for kernel 0.12.0: assigning the profiles under rights per room; the source check
   is open to any signed-in account of a development tenant (from kernel 0.12.0 on); development
   tenants and unsigned packages still share one switch, `I3CM_ALLOW_DEVELOPMENT`. A separate
@@ -26,8 +29,9 @@ declarations (`typecat`) against the kernel's `main` branch.
 Known limits:
 
 - `i3cm studio load` creates new source files without naming their room. On kernel 0.12.0 this
-  fails for a developer without the guardian role, and for a guardian each new file is also filed
-  in the root room. It works as intended only with a kernel in which `i3cm studio load` names the
+  fails with `rights.denied` for a developer without the guardian role (also the first `load` of a
+  module), and for a guardian each new file is also filed in the root room. Developers can create
+  modules and new files in the workbench instead. It works as intended only with a kernel in which `i3cm studio load` names the
   room of new files.
 - The content of a source file is sent inline and is limited to 1 MiB per file; the kernel refuses
   larger files with `content.inline_too_large`.

@@ -1,7 +1,7 @@
 # CI of the studio module (i3cm/ declarative part, ops/ WASM component). Checks every push on
 # the organization's self-hosted runners; on a tag v<x.y.z> packs the module (unsigned) in the build, then signs it on a
 # GitHub-hosted runner and publishes it. Checked against the kernel named in kernel-ref below: the kernel's main
-# branch until its tag v0.12.0 exists; a tagged state names a kernel tag, never a branch.
+# branch until its tag v0.12.0 exists; a tagged state names a kernel tag or commit, never a branch.
 name: ci
 
 on:
