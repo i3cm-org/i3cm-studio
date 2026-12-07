@@ -8,7 +8,8 @@ not follow the kernel's. Each version names the kernel it is built for; see
 ## Unreleased
 
 - Both types, `studio:ModuleSource` and `studio:SourceFile`, carry `@noFreeze`: the kernel refuses
-  to freeze a module under development or one of its files (`object.no_freeze`). See
+  to freeze a module under development or one of its files (`object.no_freeze`). Needs kernel
+  0.12.0 or later. Sources frozen under `0.3.x` stay frozen. See
   [decision 0011](docs/decisions/0011-sources-are-never-frozen.md).
 
 ## 0.3.1

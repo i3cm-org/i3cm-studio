@@ -101,4 +101,6 @@ kernel's workbench and installed by hand; then the kernel offers what the module
 needs from the frame and limits how many source checks run at the same time; then `0.4.0` with the
 workbench as module code, bundled with the image of a kernel version after 0.12.0; only then the
 kernel removes its copy of the workbench. The page, colours, icons and the protection of objects
-follow with `0.4.0`. None of the steps after `0.3.1` is built yet.
+follow with `0.4.0`; the first of them, sources that are never frozen
+([decision 0011](decisions/0011-sources-are-never-frozen.md)), is prepared, the others are not
+built yet.

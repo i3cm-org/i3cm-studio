@@ -9,7 +9,7 @@ A module under development: the declarative part of one module repository, loade
 development tenant.
 
 ```ts
-@ns("studio") @noFreeze
+@ns("studio") @noFreeze         // @noFreeze: planned with 0.4.0, see "Never frozen"
 export class ModuleSource {
   @unique name!: string;        // module name, as in i3cm/module.ts
   revision?: string;            // repository state when loaded: `git describe --always --dirty`
@@ -27,7 +27,7 @@ from tags in the module repository.
 One file below `i3cm/` of a module under development.
 
 ```ts
-@ns("studio") @noFreeze @hasContent()
+@ns("studio") @noFreeze @hasContent()   // @noFreeze: planned with 0.4.0
 export class SourceFile {
   @partOf module!: Ref<ModuleSource, "files", "0..n">;
   @indexed path!: string;       // relative to i3cm/, e.g. "types/sources.ts"
@@ -46,13 +46,19 @@ export class SourceFile {
 - **`diskHash`:** written by the local tool at each load and save. Comparing it with the hash of
   the content in the tenant and on disk tells which side changed since then.
 
-## Never frozen
+## Never frozen (planned with 0.4.0)
 
-Both types carry `@noFreeze` (from `0.4.0`): sources are working material, and a frozen module
-could never be loaded or saved again. A request to freeze a module or a file is refused by the
-kernel with `object.no_freeze`. The kernel allows `@noFreeze` on a part only if the whole carries
-it too, so both types carry it. Neither type uses `@autoFreeze` or derived texts. See
-[decision 0011](../decisions/0011-sources-are-never-frozen.md).
+From `0.4.0` on, both types carry `@noFreeze` (this needs kernel 0.12.0 or later). Sources are
+working material; a frozen module or file refuses every change to its attributes, content and
+parts, so it could no longer be loaded or saved. A request to freeze a module or one of its files
+is then refused by the kernel with 409 `object.no_freeze`, even for an account that holds `freeze`
+on all types. `SourceFile` carries the marker for its own sake as well: a single frozen file would
+block saving and deleting its module. The kernel also allows `@noFreeze` on a part only if its
+whole carries it. Neither type uses `@autoFreeze`.
+
+`0.3.1` does not carry the marker. On kernel 0.12.0 a holder of `freeze` on all types can freeze a
+source of `0.3.1`, and the marker of `0.4.0` does not undo that. See
+[decision 0011](../decisions/0011-sources-are-never-frozen.md) for what to do then.
 
 ## Aspect `studio:sources`
 
