@@ -5,12 +5,63 @@ not follow the kernel's. Each version names the kernel it is built for; see
 [docs/decisions/0010](docs/decisions/0010-module-versions-count-on-their-own.md) and
 [docs/developer/build-and-test.md](docs/developer/build-and-test.md#kernel-version).
 
-## Unreleased
+## 0.4.0-pre.1 — 2026-12-16
 
-- Both types, `studio:ModuleSource` and `studio:SourceFile`, carry `@noFreeze`: the kernel refuses
-  to freeze a module under development or one of its files (`object.no_freeze`). Needs kernel
-  0.12.0 or later. Sources frozen under `0.3.x` stay frozen. See
+Built for kernel 0.12.6: the CI checks the module world, the declarations (`typecat`) and the
+browser code against the kernel's tag `v0.12.6`. **Pre-release, not for production:** published
+as a pre-release for trying the studio on kernel 0.12.6 before `0.4.0`.
+
+- **Needs kernel 0.12.6 or later.** The package names its smallest kernel version (`minKernel`
+  `0.12.6`); kernel 0.12.6 and later refuse to install it on an older kernel
+  (`module.kernel_too_old`). Kernels before 0.12.2 do not know that field, but they refuse the
+  package anyway, because they read `mandatory` only as true or false. Do not install it by hand
+  on an older kernel.
+- **Active by itself in development tenants:** `mandatory: "development"` next to
+  `developmentOnly: true`. The kernel activates the studio in every development tenant, in a new
+  one from its creation and in an existing one at the module sync after the next start, and in no
+  other tenant; activating it there is still refused with `module.development_only`. Nothing has
+  to be activated by hand any more. People still need a profile of the studio to see the page.
+- **The workbench is code of the module:** `<studio-workbench>` (`i3cm/ui/studio.ts`, with its
+  helpers in `i3cm/ui/sources.ts`) replaces the kernel's `<base-source-workbench>` on the studio's
+  page. It is built from the frame's `<base-code-editor>`, `<base-diagram>` and `<base-issue-list>`
+  and the helpers `@i3cm/ui` exports for tool pages, and does what the kernel's component did,
+  with these changes:
+  - a new file lies in the first room its module names (`rooms[0]`); a module whose rooms the
+    reader cannot read gets no new file, with a message, and a new module is created only in the
+    room `studio`;
+  - `lock.held`, `object.frozen` and `content.inline_too_large` show as a message with the path of
+    the file; nothing is changed;
+  - when the source check is busy (`429 check.busy`), the last issues stay, a hint says so, and
+    the check is tried again after 2 seconds, at most three times; then the hint stays until the
+    next change checks again;
+  - when the server has no source check (`404` or `405`), a hint says so instead of an empty list;
+  - its texts are in English and German.
+- **Page `main` at the level `work`**, declared in `module.ts` for holders of `studio:viewer`
+  (included in `studio:developer`), titled by `studio-page-main`. Kernel 0.12.6 lists it so in
+  `GET /v1/ui/pages`; its frame does not read that list yet and still shows the page button to
+  every account that loads the studio's template file (the server checks every request).
+- **Color and icons:** start number 15 in the tenant's color scheme; icons for modules and source
+  files (`i3cm/ui/icons/`), given in the aspect `studio:sources`, with icon weights 100 and 50.
+- **Sources are never frozen:** both types, `studio:ModuleSource` and `studio:SourceFile`, carry
+  `@noFreeze`; the kernel refuses to freeze a module under development or one of its files
+  (`object.no_freeze`). Sources frozen under `0.3.x` stay frozen. See
   [decision 0011](docs/decisions/0011-sources-are-never-frozen.md).
+- **Upgrading from `0.3.1`:** install over it on kernel 0.12.6. Types, profiles, hooks and the
+  room are unchanged; modules, files and assignments stay. After the next start the studio is
+  active in every development tenant.
+- Tests: the browser code against the kernel's frame (its test DOM, its fake API and its three
+  components; `I3CM_FRAME_UI`), the helpers with a table of valid and invalid module names, the
+  catalog part as `typecat` builds it (page, color, icons, icon weights, `mandatory` exactly
+  `"development"`, `minKernel`), and the refusals of a foreign tag, a foreign import, an icon
+  with a script and a page without its template.
+
+Known limits:
+
+- Kernel 0.12.6 does not bundle the studio yet: the package is installed by hand. Its frame
+  still brings the kernel's `<base-source-workbench>`, which this package no longer uses.
+- The content of a source file is sent inline and is limited to 1 MiB per file.
+- The editor's backgrounds for aspects and views are fixed colors, not yet colors of the tenant's
+  color scheme.
 
 ## 0.3.1 — 2026-12-07
 
