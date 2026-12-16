@@ -21,6 +21,8 @@ if (testing) {
   P.removeAttribute ??= function (k) { this.attributes.delete(k); };
   P.focus ??= function () {};
   P.setSelectionRange ??= function () {};
+  // form fields start empty, as in a browser (the editor reads its textarea before setting it)
+  if (!Object.getOwnPropertyDescriptor(P, "value")) Object.defineProperty(P, "value", { get() { return this.__value ?? ""; }, set(v) { this.__value = v; }, configurable: true });
   if (!Object.getOwnPropertyDescriptor(P, "style")) Object.defineProperty(P, "style", { get() { return (this.__style ??= {}); }, configurable: true });
   globalThis.document.addEventListener ??= function () {};
   globalThis.localStorage ??= { getItem: () => null, setItem() {} };
