@@ -2,8 +2,9 @@
 // and the translations must match the types, aspect and references of the sources.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repo = new URL("../", import.meta.url);
@@ -18,9 +19,32 @@ const ftl = { de: read("i18n/de.ftl"), en: read("i18n/en.ftl") };
 const classes = [...types.matchAll(/export class (\w+)/g)].map((m) => `studio:${m[1]}`);
 const keys = (text) => [...text.matchAll(/^([a-zA-Z][\w-]*)\s*=/gm)].map((m) => m[1]).sort();
 
-test("the module is studio and only for development tenants", () => {
-  assert.match(moduleTs, /export const module = \{ name: "studio", requires: \["base"\], developmentOnly: true \}/);
+test("the module is studio, active by itself in development tenants only, for kernel 0.12.6 and later", () => {
+  assert.match(moduleTs, /export const module = \{ name: "studio", requires: \["base"\], mandatory: "development", developmentOnly: true, minKernel: "0\.12\.6" \}/);
+  // never `mandatory: true`: that would make the studio active in every tenant
+  assert.doesNotMatch(moduleTs, /mandatory:\s*true/);
   assert.match(moduleTs, /rooms: string\[\] = \["studio"\]/);
+});
+
+test("the page main is declared for holders of a profile of the studio, with its title in both languages", () => {
+  assert.match(moduleTs, /\{ name: "main", level: "work", title: "Studio", titleKey: "studio-page-main", requires: \{ profiles: \["studio:viewer"\] \} \}/);
+  assert.equal([...moduleTs.matchAll(/\bname: "(\w+)", level:/g)].length, 1, "one page");
+  for (const lang of ["de", "en"]) assert.match(ftl[lang], /^studio-page-main = \S/m, lang);
+  assert.match(ui, /<template data-page="studio" data-name="main" data-title="Studio" data-title-key="studio-page-main">/);
+});
+
+test("the module has a start color and two icons, given in the aspect and weighted at the types", () => {
+  assert.match(moduleTs, /export const color: ColorDef = \{ start: \d+ \};/);
+  const icons = readdirSync(new URL("i3cm/ui/icons/", repo)).sort();
+  assert.deepEqual(icons, ["module-source.svg", "source-file.svg"]);
+  assert.match(aspects, /icons: \{ "studio:ModuleSource": "module-source\.svg", "studio:SourceFile": "source-file\.svg" \}/);
+  assert.match(types, /@iconWeight\(100\)\s+export class ModuleSource/);
+  assert.match(types, /@iconWeight\(50\) @hasContent\(\)\s+export class SourceFile/);
+  // the frame gives the colour: only currentColor and none in the icons
+  for (const f of icons) {
+    const svg = read(`ui/icons/${f}`);
+    for (const m of svg.matchAll(/\b(fill|stroke|stop-color|color)="([^"]*)"/g)) assert.ok(["currentColor", "none"].includes(m[2]), `${f}: ${m[0]}`);
+  }
 });
 
 test("types are ModuleSource and SourceFile", () => {
@@ -29,8 +53,8 @@ test("types are ModuleSource and SourceFile", () => {
 });
 
 test("sources are never frozen: both types carry @noFreeze", () => {
-  assert.match(types, /@ns\("studio"\) @noFreeze\s+export class ModuleSource/);
-  assert.match(types, /@ns\("studio"\) @noFreeze @hasContent\(\)\s+export class SourceFile/);
+  assert.match(types, /@ns\("studio"\) @noFreeze @iconWeight\(100\)\s+export class ModuleSource/);
+  assert.match(types, /@ns\("studio"\) @noFreeze @iconWeight\(50\) @hasContent\(\)\s+export class SourceFile/);
   assert.doesNotMatch(types, /@autoFreeze/);
 });
 
@@ -47,18 +71,41 @@ test("node templates match the aspect and its node types", () => {
   }
 });
 
-test("the page uses the module's type, attribute and reference names", () => {
+test("the page shows the workbench, and the workbench uses the module's type, attribute and reference names", () => {
   const page = /<template data-page="studio"[^>]*>([\s\S]*?)<\/template>/.exec(ui)?.[1];
   assert.ok(page, "page template");
-  const attr = (n) => new RegExp(`${n}="([^"]+)"`).exec(page)?.[1];
-  assert.ok(classes.includes(attr("container-type")));
-  assert.ok(classes.includes(attr("file-type")));
-  assert.match(types, new RegExp(`\\b${attr("name-attr")}!: string`));
-  assert.match(types, new RegExp(`\\b${attr("path-attr")}!: string`));
-  assert.equal(attr("file-reference"), "studio:SourceFile.module");
-  assert.equal(attr("file-end"), "files");
-  assert.equal(attr("room"), "studio");
-  assert.equal(attr("check"), "/v1/catalog/check");
+  assert.equal(page.trim(), "<studio-workbench></studio-workbench>");
+  const code = read("ui/studio.ts");
+  assert.match(code, /customElements\.define\("studio-workbench", StudioWorkbench\)/);
+  const names = /export const NAMES = \{([\s\S]*?)\} as const;/.exec(code)?.[1];
+  assert.ok(names, "NAMES in ui/studio.ts");
+  const name = (k) => new RegExp(`\\b${k}: "([^"]+)"`).exec(names)?.[1];
+  assert.equal(name("container"), "studio:ModuleSource");
+  assert.equal(name("file"), "studio:SourceFile");
+  assert.ok(classes.includes(name("container")) && classes.includes(name("file")));
+  assert.match(types, new RegExp(`\\b${name("nameAttr")}!: string`));
+  assert.match(types, new RegExp(`\\b${name("pathAttr")}!: string`));
+  assert.match(types, new RegExp(`@partOf ${name("reference").split(".")[1]}!: Ref<ModuleSource, "${name("fileEnd")}"`));
+  assert.equal(name("reference").split(".")[0], name("file"));
+  assert.match(moduleTs, new RegExp(`rooms: string\\[\\] = \\["${name("room")}"\\]`));
+  assert.equal(name("check"), "/v1/catalog/check");
+  // browser code imports "@i3cm/ui" and its own files only
+  for (const f of ["ui/studio.ts", "ui/sources.ts"])
+    for (const m of read(f).matchAll(/^\s*(?:import|export)\b[^;]*?\bfrom\s+"([^"]+)"/gm)) assert.ok(m[1] === "@i3cm/ui" || /^\.\/[\w-]+\.ts$/.test(m[1]), `${f}: ${m[1]}`);
+});
+
+test("the workbench's texts exist in both languages, the English ones as in the code", () => {
+  const code = read("ui/studio.ts");
+  const block = code.slice(code.indexOf("const EN: Record<string, string> = {"), code.indexOf("\n};", code.indexOf("const EN")));
+  const en = new Map([...block.matchAll(/^\s*"(studio-wb-[\w-]+)": "((?:[^"\\]|\\.)*)",$/gm)].map((m) => [m[1], m[2].replace(/\\"/g, '"')]));
+  assert.ok(en.size > 20);
+  const used = [...code.matchAll(/\b(?:tx|button)\("(studio-wb-[\w-]+)"/g)].map((m) => m[1]);
+  for (const k of used) assert.ok(en.has(k), `no English text for ${k}`);
+  const ftlValue = (lang, k) => new RegExp(`^${k} = (.*)$`, "m").exec(ftl[lang])?.[1];
+  for (const [k, v] of en) {
+    for (const lang of ["de", "en"]) assert.ok(ftlValue(lang, k), `${lang}: ${k}`);
+    assert.equal(ftlValue("en", k), v, k);
+  }
 });
 
 test("German and English translate the same messages", () => {
@@ -129,6 +176,73 @@ test("the module world is the kernel's copy, unchanged", { skip: !inCi && !kerne
   const own = fromPackage(readRepo("ops/wit/module.wit"), "ops/wit/module.wit");
   assert.match(own.head, /^(\/\/.*\n|\s*\n)*$/, "only comments before `package` in ops/wit/module.wit");
   assert.equal(own.rest, fromPackage(readFileSync(compatWit, "utf8"), path).rest);
+});
+
+// The kernel's typecat (from the same checkout, with its npm packages installed) builds the
+// module's catalog part, checks the browser code and the icons, and refuses what it must refuse.
+// Skipped without a kernel checkout or without its typecat packages, except in the CI.
+const typecatDir = new URL("tools/typecat/", kernel);
+const typecatReady = existsSync(new URL("node_modules/typescript/", typecatDir));
+const typecatSkip = !inCi && !typecatReady && "no kernel checkout with typecat installed (npm ci in tools/typecat)";
+const typecat = async (file) => import(new URL(file, typecatDir).href);
+const repoPath = fileURLToPath(repo);
+const kernelTypes = fileURLToPath(new URL("types/", kernel));
+
+test("the catalog names the page, color, icons, icon weights and the development-only activation", { skip: typecatSkip }, async () => {
+  const { buildCatalog } = await typecat("typecat.mjs");
+  const issues = [];
+  const cat = buildCatalog(kernelTypes, { modules: [repoPath], issues });
+  assert.deepEqual(issues.filter((i) => i.severity === "error"), []);
+  const own = issues.filter((i) => /"studio[:"]/.test(JSON.stringify(i.params ?? {})));
+  assert.deepEqual([...new Set(own.map((i) => i.error_id))], ["partOf.rights_widened"], "the only warning on the studio");
+  const m = cat.modules.find((x) => x.name === "studio");
+  // exactly the word: a typecat that turned it into true would make the studio active in every tenant
+  assert.equal(m.mandatory, "development");
+  assert.equal(m.developmentOnly, true);
+  assert.equal(m.minKernel, "0.12.6");
+  assert.deepEqual(m.pages, [{ name: "main", level: "work", title: "Studio", titleKey: "studio-page-main", requires: { profiles: ["studio:viewer"] } }]);
+  assert.deepEqual(m.color, { start: 15 });
+  assert.deepEqual(Object.keys(m.icons).sort(), ["module-source.svg", "source-file.svg"]);
+  assert.equal(m.ui, "studio.js");
+  const aspect = m.aspects.find((a) => a.name.endsWith("sources"));
+  assert.deepEqual(aspect.icons, { "studio:ModuleSource": "module-source.svg", "studio:SourceFile": "source-file.svg" });
+  const type = (n) => cat.types.find((t) => t.name === n);
+  assert.equal(type("studio:ModuleSource").iconWeight, 100);
+  assert.equal(type("studio:SourceFile").iconWeight, 50);
+  for (const n of ["studio:ModuleSource", "studio:SourceFile"]) assert.equal(type(n).noFreeze, true, n);
+});
+
+test("the browser code compiles strictly and stays in the module's namespace; foreign tags and imports are refused", { skip: typecatSkip }, async () => {
+  const { compileUi } = await typecat("ui.mjs");
+  const own = compileUi("studio", fileURLToPath(new URL("i3cm/ui/", repo)));
+  assert.deepEqual(own.issues, []);
+  assert.deepEqual(own.files.map(([f]) => f).sort(), ["sources.js", "studio.js"]);
+  // relative imports of .ts files become .js in the package
+  assert.match(own.files.find(([f]) => f === "studio.js")[1].toString(), /from "\.\/sources\.js"/);
+  const bad = compileUi("studio", fileURLToPath(new URL("test/ui/bad/", repo)));
+  const ids = bad.issues.map((i) => `${i.error_id} ${i.file.split("/").pop()}`);
+  assert.ok(ids.includes("ui.tag_name foreign-tag.js"), ids.join(", "));
+  assert.ok(ids.includes("ui.import foreign-import.js"), ids.join(", "));
+});
+
+test("both icons pass the kernel's icon check; an icon with a script is refused", { skip: typecatSkip }, async () => {
+  const { checkSvg } = await typecat("icons.mjs");
+  for (const f of ["module-source.svg", "source-file.svg"]) assert.deepEqual(checkSvg(read(`ui/icons/${f}`)), [], f);
+  const bad = checkSvg(readRepo("test/ui/bad/script.svg"));
+  assert.ok(bad.some((i) => i.error_id === "icon.element" && i.severity === "error"), JSON.stringify(bad));
+});
+
+test("a declared page without its template is refused", { skip: typecatSkip }, async () => {
+  const { buildCatalog } = await typecat("typecat.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "studio-page-"));
+  try {
+    cpSync(fileURLToPath(new URL("i3cm/", repo)), join(dir, "i3cm"), { recursive: true });
+    const html = join(dir, "i3cm", "ui", "studio.html");
+    writeFileSync(html, readFileSync(html, "utf8").replace(/<template data-page="studio"[\s\S]*?<\/template>\n?/, ""));
+    const issues = [];
+    buildCatalog(kernelTypes, { modules: [dir], issues });
+    assert.ok(issues.some((i) => i.error_id === "page.no_template"), issues.map((i) => i.error_id).join(", "));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 // No names of the people and agents behind the project, no identifiers of the internal workshop

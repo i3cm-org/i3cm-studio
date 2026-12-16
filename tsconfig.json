@@ -2,9 +2,11 @@
   "compilerOptions": {
     "target": "ES2022", "module": "ES2022", "moduleResolution": "Bundler",
     "experimentalDecorators": true, "strict": true, "noEmit": true, "skipLibCheck": true,
+    "allowImportingTsExtensions": true, "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "paths": {
       "@i3cm/lib": ["../i3cm-base/types/lib/index.ts"],
-      "@i3cm/base": ["../i3cm-base/types/base/index.ts"]
+      "@i3cm/base": ["../i3cm-base/types/base/index.ts"],
+      "@i3cm/ui": ["../i3cm-base/tools/typecat/ui-types/i3cm-ui.d.ts"]
     }
   },
   "include": ["i3cm/**/*.ts"]

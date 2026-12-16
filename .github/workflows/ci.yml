@@ -1,6 +1,7 @@
-# CI of the studio module (i3cm/ declarative part, ops/ WASM component). Checks every push on
-# the organization's self-hosted runners; on a tag v<x.y.z> packs the module (unsigned) in the build, then signs it on a
-# GitHub-hosted runner and publishes it. Checked against the kernel named in kernel-ref below; a tagged state
+# CI of the studio module (i3cm/ declarative part and browser code, ops/ WASM component). Checks
+# every push; on a tag v<x.y.z> (also a pre-release tag such as v0.4.0-pre.1, published as a
+# pre-release) packs the module (unsigned) in the build, then signs it on a GitHub-hosted runner and
+# publishes it. Checked against the kernel named in kernel-ref below; a tagged state
 # names a kernel tag or commit, never a branch. The shared workflows are pinned to a commit.
 name: ci
 
@@ -14,20 +15,25 @@ permissions:
 
 jobs:
   ci:
-    uses: i3cm-org/.github/.github/workflows/push.yml@43f94ac57717b1277ef82bc1d9e7d6a51946f911
+    uses: i3cm-org/.github/.github/workflows/push.yml@c28463cb306a7dd2fea38e144854d3ebaad2bfa5
     with:
       kind: module
       public: false
       tag-runner: github                 # tag builds on GitHub-hosted runners
       rust-toolchain: stable
       typecat: true
-      kernel-ref: v0.12.0                # the kernel version this module is built and tested against
-      lint-command: node --test test/*.test.mjs
+      kernel-ref: v0.12.6                # the kernel version this module is built and tested against
+      # structure of the repository, the catalog part built with the kernel's typecat, and the
+      # browser code against the kernel's frame (its ui/ directory, its components and test DOM)
+      lint-command: >-
+        I3CM_FRAME_UI="$GITHUB_WORKSPACE/.i3cm-kernel/ui"
+        node --experimental-strip-types --import ./test/ui/frame-hook.mjs
+        --test test/*.test.mjs test/ui/*.test.mjs
 
   release:
     needs: ci
     if: github.ref_type == 'tag' && github.event_name == 'push'
-    uses: i3cm-org/.github/.github/workflows/release.yml@43f94ac57717b1277ef82bc1d9e7d6a51946f911
+    uses: i3cm-org/.github/.github/workflows/release.yml@c28463cb306a7dd2fea38e144854d3ebaad2bfa5
     permissions:
       contents: write
       packages: write                    # requested by the image jobs of release.yml (skipped for modules)

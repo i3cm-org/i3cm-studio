@@ -1,0 +1,275 @@
+// Component tests of <studio-workbench> with the frame's minimal DOM, its fake api and its three
+// components (no browser):
+//   I3CM_FRAME_UI=<kernel>/ui node --experimental-strip-types --import ./test/ui/frame-hook.mjs --test test/ui/*.test.mjs
+// Skipped without I3CM_FRAME_UI; in the CI that is an error. Drawing, focus and keyboard are
+// checked in the browser.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { skip, testing, text } from "./dom.mjs";
+
+test("the component tests run in the CI", () => {
+  if (process.env.GITHUB_ACTIONS) assert.ok(process.env.I3CM_FRAME_UI, "I3CM_FRAME_UI must name the kernel's ui/ directory in the CI");
+});
+
+const mod = testing ? await import("../../i3cm/ui/studio.ts") : null;
+const { fakeApi, settle } = testing ?? {};
+
+const ids = (from, n) => Array.from({ length: n }, (_, i) => ({ id: `o${String(from + i).padStart(4, "0")}`, displayName: `n${from + i}` }));
+const LIST = "GET /v1/types/studio%3AModuleSource/objects?limit=500";
+
+/** Routes of one module `m` named `name` with its files (`{id, path, text}`) and the rooms of its object. */
+function moduleRoutes({ id = "m", name = "lend", files = [], rooms = ["r-studio"] } = {}) {
+  const r = {
+    [LIST]: { body: [{ id, displayName: name }] },
+    [`GET /v1/objects/${id}`]: { body: { id, rooms, room: rooms[0] ?? null, parts: [{ type: "studio:ModuleSource", attributes: { name } }] } },
+    [`GET /v1/objects/${id}/ends/files?limit=500`]: { body: files.map((f) => ({ id: f.id, displayName: f.path })) },
+    [`GET /v1/objects/${id}/ends/files?limit=500&offset=500`]: { body: [] },
+    "GET /v1/catalog": { body: { modules: [], types: [], references: [] } },
+  };
+  for (const f of files) {
+    r[`GET /v1/objects/${f.id}`] = { body: { id: f.id, parts: [{ type: "studio:SourceFile", attributes: { path: f.path } }] } };
+    r[`GET /v1/objects/${f.id}/content`] = { body: f.text };
+  }
+  return r;
+}
+
+const CATALOG = {
+  modules: [
+    { name: "lend", requires: ["base"], rooms: ["lend"], profiles: [{ name: "lend:clerk" }], aspects: [{ name: "lend:loans" }],
+      operations: [{ name: "remind" }], hooks: [{ type: "lend:Loan", on: "create", phase: "before", op: "remind" }] },
+    { name: "base", requires: [], operations: [] },
+  ],
+  types: [{ name: "lend:Loan", ns: "lend", attributes: [] }],
+  references: [],
+};
+
+/** A connected workbench with the given routes, after it loaded. */
+async function open(routes, { check = () => ({ body: { catalog: CATALOG, issues: [], positions: {} } }) } = {}) {
+  const { translator } = await import("@i3cm/ui");
+  const api = fakeApi({ ...routes, "POST /v1/catalog/check": check });
+  const wb = document.connect(document.createElement("studio-workbench"));
+  wb.busyDelay = 5;
+  Object.assign(wb, { api, context: null, lang: "en", theme: "light", t: translator({}, "en") });
+  for (let i = 0; i < 10; i++) await settle();
+  return { wb, api };
+}
+const orders = (api) => api.calls.filter((c) => c.method === "POST" && c.path === "/v1/orders");
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const FILES = [
+  { id: "f1", path: "module.ts", text: 'export const module = { name: "lend", requires: ["base"] };\n' },
+  { id: "f2", path: "types/loan.ts", text: 'export class Loan {}\n' },
+];
+
+test("the module defines <studio-workbench> in its own namespace", { skip }, () => {
+  assert.equal(customElements.get("studio-workbench"), mod.StudioWorkbench);
+  assert.equal(mod.NAMES.container, "studio:ModuleSource");
+});
+
+test("lists are read page by page: by key for objects, by offset for reference ends", { skip }, async () => {
+  const objects = ids(0, 1100);
+  const wb = new mod.StudioWorkbench();
+  wb.api = fakeApi({
+    [LIST]: { body: objects.slice(0, 500) },
+    [`${LIST}&after=o0499`]: { body: objects.slice(500, 1000) },
+    [`${LIST}&after=o0999`]: { body: objects.slice(1000) },
+    // the server leaves out ends the caller cannot read: a short page is not the last one
+    "GET /v1/objects/m/ends/files?limit=500": { body: objects.slice(0, 499) },
+    "GET /v1/objects/m/ends/files?limit=500&offset=500": { body: objects.slice(500, 520) },
+    "GET /v1/objects/m/ends/files?limit=500&offset=1000": { body: [] },
+  });
+  const all = await wb.all("/v1/types/studio%3AModuleSource/objects", (page) => `after=${page[page.length - 1].id}`);
+  assert.equal(all.length, 1100);
+  assert.equal(all[1099].id, "o1099");
+  const ends = await wb.all("/v1/objects/m/ends/files", (_, pages) => `offset=${pages * 500}`, { byOffset: true });
+  assert.equal(ends.length, 519);
+  assert.equal(wb.api.calls.length, 6);
+});
+
+test("paging stops when a server ignores the cursor, and keeps each id once", { skip }, async () => {
+  const wb = new mod.StudioWorkbench();
+  const same = ids(0, 500);
+  wb.api = fakeApi({ "GET /v1/x?limit=500": { body: same }, "GET /v1/x?limit=500&offset=500": { body: same } });
+  const got = await wb.all("/v1/x", (_, pages) => `offset=${pages * 500}`, { byOffset: true });
+  assert.equal(got.length, 500);
+  assert.equal(wb.api.calls.length, 2);
+  let n = 0;
+  wb.api = async () => ({ json: async () => [{ id: `n${n++}` }] });
+  await assert.rejects(wb.all("/v1/y", (_, pages) => `offset=${pages}`, { size: 1, byOffset: true }), /more than 500 pages/);
+});
+
+test("opening a module loads its files, checks them and shows packages with operations and hooks", { skip }, async () => {
+  const { wb, api } = await open(moduleRoutes({ files: FILES }));
+  assert.deepEqual(wb.files.map((f) => f.path), ["module.ts", "types/loan.ts"]);
+  assert.equal(wb.current.path, "module.ts");
+  assert.equal(wb.editor.value, FILES[0].text);
+  const check = api.calls.find((c) => c.path === "/v1/catalog/check");
+  assert.deepEqual(check.body, { modules: [{ name: "lend", files: FILES.map((f) => ({ path: f.path, text: f.text })) }] });
+  const shown = text(wb.packagesBox);
+  for (const s of ["lend", "Types", "Loan", "Operations", "remind", "Hooks", "before create lend:Loan → remind", "Aspects", "Profiles"]) assert.ok(shown.includes(s), s);
+  // the module being edited comes first and is open
+  assert.equal(wb.packagesBox.children[0].getAttribute("open"), "");
+});
+
+test("saving writes every changed file in one order", { skip }, async () => {
+  const { wb } = await open(moduleRoutes({ files: FILES }));
+  wb.editor.value = "changed module";
+  wb.files[1].text = "changed type";
+  wb.api = fakeApi({ "POST /v1/orders": { body: { created: {} } } });
+  await wb.save();
+  const sent = orders(wb.api);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].body.ops.map((o) => [o.op, o.id, o.filename]), [["content", "f1", "module.ts"], ["content", "f2", "loan.ts"]]);
+  assert.ok(sent[0].headers["Idempotency-Key"]);
+  assert.deepEqual(wb.dirtyFiles(), []);
+  assert.equal(wb.state.textContent, "Saved 2 file(s).");
+});
+
+test("a new module gets a checked name, the room studio and a first module.ts", { skip }, async () => {
+  const created = { m2: false };
+  const routes = {
+    ...moduleRoutes({ files: FILES }),
+    "GET /v1/rooms": { body: { root: "r-root", studio: "r-studio" } },
+    "POST /v1/orders": ({ body }) => {
+      if (body.ops[0].ref === "m") { created.m2 = true; return { body: { created: { m: "m2" } } }; }
+      return { body: { created: { f: "f9" } } };
+    },
+    ...Object.fromEntries(Object.entries(moduleRoutes({ id: "m2", name: "loans", files: [] })).filter(([k]) => k !== LIST)),
+  };
+  const { wb, api } = await open(routes);
+  wb.ask = () => "1x";
+  await wb.newModule();
+  assert.equal(orders(api).length, 0);
+  assert.match(wb.state.textContent, /^1x: a module name starts with a letter/);
+  wb.ask = () => "loans";
+  await wb.newModule();
+  for (let i = 0; i < 5; i++) await settle();
+  const sent = orders(api);
+  assert.equal(sent.length, 2);
+  assert.deepEqual(sent[0].body.ops, [{ op: "create", ref: "m", room: "r-studio", types: { "studio:ModuleSource": { name: "loans" } } }]);
+  const [create, link, content] = sent[1].body.ops;
+  assert.deepEqual(create, { op: "create", ref: "f", room: "r-studio", types: { "studio:SourceFile": { path: "module.ts" } } });
+  assert.deepEqual(link, { op: "link", reference: "studio:SourceFile.module", from: "f", to: "m2" });
+  assert.equal(content.filename, "module.ts");
+  assert.match(Buffer.from(content.base64, "base64").toString("utf8"), /name: "loans"/);
+  assert.equal(wb.container.id, "m2");
+  assert.ok(wb.files.some((f) => f.path === "module.ts" && f.id === "f9"));
+});
+
+test("without the room studio no module is created", { skip }, async () => {
+  const { wb, api } = await open({ ...moduleRoutes({ files: FILES }), "GET /v1/rooms": { body: { root: "r-root" } } });
+  wb.ask = () => "loans";
+  await wb.newModule();
+  assert.equal(orders(api).length, 0);
+  assert.match(wb.state.textContent, /room studio is not readable/);
+});
+
+test("a new file lies in the first room the module names", { skip }, async () => {
+  const routes = { ...moduleRoutes({ files: FILES, rooms: ["r-two", "r-studio"] }), "POST /v1/orders": { body: { created: { f: "f3" } } } };
+  const { wb, api } = await open(routes);
+  wb.setMode("aspect");
+  wb.ask = (_, value) => { assert.equal(value, "aspects/new.ts"); return "aspects/loans.ts"; };
+  await wb.newFile();
+  const sent = orders(api);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].body.ops[0].room, "r-two");
+  assert.equal(wb.current.path, "aspects/loans.ts");
+  // paths outside the module and existing paths are refused before any order
+  for (const bad of ["../x.ts", "/a.ts", ".hidden", "module.ts"]) { wb.ask = () => bad; await wb.newFile(); }
+  assert.equal(orders(api).length, 1);
+  assert.match(wb.state.textContent, /module\.ts exists\./);
+});
+
+test("a module that names no readable room gets no new file", { skip }, async () => {
+  const { wb, api } = await open({ ...moduleRoutes({ files: FILES, rooms: [] }), "POST /v1/orders": { body: { created: { f: "f3" } } } });
+  assert.equal(wb.container.room, null);
+  wb.ask = () => "types/new.ts";
+  await wb.newFile();
+  assert.equal(orders(api).length, 0);
+  assert.equal(wb.state.textContent, "The module names no room you may read: no file was created in it.");
+  assert.equal(wb.files.length, 2);
+});
+
+for (const [errorId, words] of [["lock.held", "locked by someone else"], ["object.frozen", "frozen"], ["content.inline_too_large", "1 MiB"]]) {
+  test(`${errorId} on saving names the file and changes nothing`, { skip }, async () => {
+    const { wb } = await open(moduleRoutes({ files: FILES }));
+    wb.files[1].text = "changed type";
+    wb.api = fakeApi({ "POST /v1/orders": { status: errorId === "content.inline_too_large" ? 413 : 409, body: { error_id: errorId, description: errorId, params: { id: "f2" } } } });
+    await wb.save();
+    assert.ok(wb.state.textContent.startsWith("types/loan.ts: "), wb.state.textContent);
+    assert.ok(wb.state.textContent.includes(words), wb.state.textContent);
+    assert.ok(wb.state.textContent.endsWith("nothing was changed."));
+    assert.equal(wb.files[1].saved, FILES[1].text);
+    assert.deepEqual(wb.dirtyFiles().map((f) => f.path), ["types/loan.ts"]);
+  });
+}
+
+test("lock.held on deleting names the file and keeps it", { skip }, async () => {
+  const { wb } = await open(moduleRoutes({ files: FILES }));
+  wb.confirmed = () => true;
+  wb.api = fakeApi({ "POST /v1/orders": { status: 409, body: { error_id: "lock.held", description: "locked", params: {} } } });
+  await wb.deleteFile();
+  assert.equal(wb.state.textContent, "module.ts: locked by someone else (lock.held); nothing was changed.");
+  assert.equal(wb.files.length, 2);
+});
+
+test("a busy check keeps the last issues, says so and tries again at most three times", { skip }, async () => {
+  let busy = false;
+  let calls = 0;
+  const issue = { severity: "error", source: "typecat", error_id: "typecat.x", description: "bad", file: "lend:i3cm/types/loan.ts", line: 1 };
+  const check = () => {
+    calls++;
+    if (busy) return { status: 429, body: { error_id: "check.busy", description: "busy", params: { scope: "tenant" } } };
+    return { body: { catalog: CATALOG, issues: busy === false && calls === 1 ? [issue] : [], positions: {} } };
+  };
+  const { wb } = await open(moduleRoutes({ files: FILES }), { check });
+  assert.equal(calls, 1);
+  assert.equal(wb.issues.issues.length, 1);
+  busy = true;
+  await wb.check();
+  assert.equal(wb.issues.issues.length, 1, "the last issues stay");
+  assert.equal(wb.issues.issues[0].description, "bad");
+  assert.match(wb.hint.textContent, /busy/);
+  await wait(100);
+  assert.equal(calls, 1 + 1 + 3, "three retries, then it waits for the next change");
+  assert.match(wb.hint.textContent, /busy/);
+  assert.equal(wb.issues.issues.length, 1);
+  // the next change checks again
+  busy = false;
+  await wb.check();
+  assert.equal(wb.hint.textContent, "");
+  assert.deepEqual(wb.issues.issues, []);
+});
+
+test("a change during the retries starts over and drops the waiting retry", { skip }, async () => {
+  let n = 0;
+  const check = () => (++n === 2 ? { status: 429, body: { error_id: "check.busy", params: {} } } : { body: { catalog: CATALOG, issues: [], positions: {} } });
+  const { wb } = await open(moduleRoutes({ files: FILES }), { check });
+  wb.busyDelay = 30;
+  await wb.check();
+  assert.match(wb.hint.textContent, /busy/);
+  await wb.check();
+  assert.equal(wb.hint.textContent, "");
+  await wait(80);
+  assert.equal(n, 3, "the retry of the older check did not run");
+});
+
+for (const status of [404, 405]) {
+  test(`a check route answering ${status} shows that the check is not available`, { skip }, async () => {
+    const { wb, api } = await open(moduleRoutes({ files: FILES }), { check: () => ({ status, body: { error_id: "route.unknown" } }) });
+    assert.equal(wb.checkAvailable, false);
+    assert.match(wb.hint.textContent, /source check is not available/);
+    assert.match(text(wb.issues), /source check is not available/);
+    assert.ok(api.calls.some((c) => c.path === "/v1/catalog"), "the installed catalog is shown");
+    const before = api.calls.length;
+    await wb.check();
+    assert.equal(api.calls.filter((c) => c.path === "/v1/catalog/check").length, 1, "not asked again");
+    assert.ok(api.calls.length >= before);
+  });
+}
+
+test("without modules the workbench says how to start", { skip }, async () => {
+  const { wb } = await open({ [LIST]: { body: [] }, "GET /v1/catalog": { body: { modules: [], types: [], references: [] } } });
+  assert.equal(wb.state.textContent, "No module yet: create one with New module.");
+  assert.equal(wb.container, null);
+});

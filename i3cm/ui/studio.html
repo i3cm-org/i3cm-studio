@@ -11,9 +11,6 @@
     <div><span data-label="path"></span>: <span data-attr="path"></span></div>
   </div>
 </template>
-<template data-page="studio" data-title="Studio">
-  <base-source-workbench container-type="studio:ModuleSource" name-attr="name"
-    file-type="studio:SourceFile" path-attr="path" file-end="files"
-    file-reference="studio:SourceFile.module" room="studio" check="/v1/catalog/check">
-  </base-source-workbench>
+<template data-page="studio" data-name="main" data-title="Studio" data-title-key="studio-page-main">
+  <studio-workbench></studio-workbench>
 </template>
