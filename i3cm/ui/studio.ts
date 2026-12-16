@@ -95,6 +95,17 @@ const EN: Record<string, string> = {
   "studio-wb-lock-held": "locked by someone else (lock.held)",
   "studio-wb-frozen": "frozen (object.frozen)",
   "studio-wb-too-large": "larger than the server takes inline, 1 MiB (content.inline_too_large)",
+  "studio-wb-group-types": "Types",
+  "studio-wb-group-aspects": "Aspects",
+  "studio-wb-group-profiles": "Profiles",
+  "studio-wb-group-rooms": "Rooms",
+  "studio-wb-group-operations": "Operations",
+  "studio-wb-group-hooks": "Hooks",
+  "studio-wb-group-schedules": "Schedules",
+  "studio-wb-group-filters": "Filters",
+  "studio-wb-group-carriers": "Carriers",
+  "studio-wb-pkg-editing": "editing",
+  "studio-wb-pkg-read-only": "read only",
 };
 
 /** A source file in the workbench: object id, path below i3cm/, text in the editor, text last saved. */
@@ -168,7 +179,7 @@ export class StudioWorkbench extends I3cmElement {
     // the style once per document, in the light DOM like the frame's rules (inline styles are allowed by the CSP)
     if (typeof document.getElementById === "function" && document.head && !document.getElementById(STYLE_ID))
       document.head.append(el("style", { id: STYLE_ID }, STYLE));
-    this.select = el("select", { class: "studio-wb-select", "aria-label": this.tx("studio-wb-module"), onchange: () => void this.open(this.select.value) }) as HTMLSelectElement;
+    this.select = el("select", { class: "studio-wb-select", "aria-label": this.tx("studio-wb-module"), onchange: () => void this.open(this.select.value).catch((e) => { this.state.textContent = message(e); }) }) as HTMLSelectElement;
     this.diagram = el("base-diagram", { label: this.tx("studio-wb-types") }) as BaseDiagram;
     this.packagesBox = el("div", { class: "studio-wb-packages" });
     this.fileSelect = el("select", { class: "studio-wb-select", "aria-label": this.tx("studio-wb-file"),
@@ -245,8 +256,8 @@ export class StudioWorkbench extends I3cmElement {
   /** Attribute value of a type part from `GET /v1/objects/{id}`. */
   attr(obj: ObjectDetail, type: string, name: string): unknown { return obj.parts?.find((p) => p.type === type)?.attributes?.[name]; }
 
-  async open(id: string): Promise<void> {
-    if (this.dirtyFiles().length && !this.confirmed(this.tx("studio-wb-discard"))) { if (this.container) this.select.value = this.container.id; return; }
+  async open(id: string, force = false): Promise<void> {
+    if (!force && this.dirtyFiles().length && !this.confirmed(this.tx("studio-wb-discard"))) { if (this.container) this.select.value = this.container.id; return; }
     this.state.textContent = this.tx("studio-wb-loading");
     const obj = await this.json<ObjectDetail>(`/v1/objects/${id}`);
     // new files go to the first room of the module the caller may read; `room` is kept by the kernel for older readers
@@ -372,13 +383,21 @@ export class StudioWorkbench extends I3cmElement {
   }
 
   renderPackages(): void {
-    const groups: Array<[string, string, string]> = [["Types", "types", "type"], ["Aspects", "aspects", "aspect"], ["Profiles", "profiles", "profile"], ["Rooms", "rooms", "room"],
-      ["Operations", "operations", "operation"], ["Hooks", "hooks", "hook"], ["Schedules", "schedules", "schedule"],
-      ["Filters", "filters", "filter"], ["Carriers", "carriers", "carrier"]];
+    const groups: Array<[string, string, string]> = [
+      [this.tx("studio-wb-group-types"), "types", "type"],
+      [this.tx("studio-wb-group-aspects"), "aspects", "aspect"],
+      [this.tx("studio-wb-group-profiles"), "profiles", "profile"],
+      [this.tx("studio-wb-group-rooms"), "rooms", "room"],
+      [this.tx("studio-wb-group-operations"), "operations", "operation"],
+      [this.tx("studio-wb-group-hooks"), "hooks", "hook"],
+      [this.tx("studio-wb-group-schedules"), "schedules", "schedule"],
+      [this.tx("studio-wb-group-filters"), "filters", "filter"],
+      [this.tx("studio-wb-group-carriers"), "carriers", "carrier"],
+    ];
     const short = (name: string) => (name.includes(":") ? name.split(":")[1] : name);
     this.packagesBox.replaceChildren(...packages(this.cat ?? {}, this.container?.name ?? null).map((p) => {
       const d = el("details", { class: "studio-wb-pkg", open: p.editable });
-      d.append(el("summary", {}, p.name, p.editable ? el("span", { class: "count" }, "editing") : el("span", { class: "count", title: "read only" }, "🔒")));
+      d.append(el("summary", {}, p.name, p.editable ? el("span", { class: "count" }, this.tx("studio-wb-pkg-editing")) : el("span", { class: "count", title: this.tx("studio-wb-pkg-read-only") }, "🔒")));
       for (const [label, key, kind] of groups) {
         const items = (p as unknown as Record<string, Array<string | { name: string; label: string; nth: number }> | undefined>)[key];
         if (!items?.length) continue;
@@ -466,6 +485,8 @@ export class StudioWorkbench extends I3cmElement {
     const name = this.ask(this.tx("studio-wb-ask-module"));
     if (!name) return;
     if (!moduleNameOk(name)) { this.state.textContent = this.tx("studio-wb-bad-module-name", { name }); return; }
+    // unsaved changes: ask before anything is created, so module.ts never lands in the old module
+    if (this.dirtyFiles().length && !this.confirmed(this.tx("studio-wb-discard"))) return;
     try {
       const rooms = await this.json<Record<string, string>>("/v1/rooms");
       const room = rooms[NAMES.room];
@@ -476,7 +497,8 @@ export class StudioWorkbench extends I3cmElement {
       if (!id) throw new Error("the order created no module");
       this.select.append(el("option", { value: id }, name));
       this.select.value = id;
-      await this.open(id);
+      await this.open(id, true);
+      if (this.container?.id !== id) return;
       await this.createFile("module.ts", moduleTs(name));
     } catch (e) { this.state.textContent = message(e); }
   }

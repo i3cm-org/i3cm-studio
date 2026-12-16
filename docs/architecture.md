@@ -23,7 +23,8 @@ type names, room and check route itself.
 **Until `0.3.1`** the workbench was the kernel's component `<base-source-workbench>`, configured by
 the page template with these names ([decision 0007](decisions/0007-workbench-as-kernel-component.md)).
 Kernel 0.12.6 still brings that component; `0.4.0-pre.1` no longer uses it, so on kernel 0.12.6 a
-`0.3.1` package shows the kernel's workbench and a `0.4.0-pre.1` package its own. A later kernel
+`0.3.1` package is expected to show the kernel's workbench (not tried) and a `0.4.0-pre.1` package
+its own. A later kernel
 removes its copy.
 
 ## Data model

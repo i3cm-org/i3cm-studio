@@ -156,6 +156,17 @@ test("a new module gets a checked name, the room studio and a first module.ts", 
   assert.ok(wb.files.some((f) => f.path === "module.ts" && f.id === "f9"));
 });
 
+test("with unsaved changes a new module is created only after the user agrees to discard them", { skip }, async () => {
+  const { wb, api } = await open({ ...moduleRoutes({ files: FILES }), "GET /v1/rooms": { body: { root: "r-root", studio: "r-studio" } } });
+  wb.editor.value = "changed";
+  assert.equal(wb.dirtyFiles().length, 1);
+  wb.ask = () => "loans";
+  wb.confirmed = () => false;
+  await wb.newModule();
+  assert.equal(orders(api).length, 0);
+  assert.equal(wb.container.id, "m");
+});
+
 test("without the room studio no module is created", { skip }, async () => {
   const { wb, api } = await open({ ...moduleRoutes({ files: FILES }), "GET /v1/rooms": { body: { root: "r-root" } } });
   wb.ask = () => "loans";

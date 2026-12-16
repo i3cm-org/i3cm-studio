@@ -35,7 +35,9 @@ as a pre-release for trying the studio on kernel 0.12.6 before `0.4.0`.
     the check is tried again after 2 seconds, at most three times; then the hint stays until the
     next change checks again;
   - when the server has no source check (`404` or `405`), a hint says so instead of an empty list;
-  - its texts are in English and German.
+  - its texts are in English and German;
+  - it keeps diagram layouts in the browser under its own key (`studio-wb:<module>`), so layouts
+    saved with the kernel's workbench are not taken over.
 - **Page `main` at the level `work`**, declared in `module.ts` for holders of `studio:viewer`
   (included in `studio:developer`), titled by `studio-page-main`. Kernel 0.12.6 lists it so in
   `GET /v1/ui/pages`; its frame does not read that list yet and still shows the page button to
