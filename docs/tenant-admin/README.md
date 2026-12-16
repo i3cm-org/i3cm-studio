@@ -1,18 +1,21 @@
 # Setting up the studio in a tenant
 
-## Activate
+## Active by itself
 
-The studio can only be activated in a development tenant, and only after the operator installed
-its package (both: see [../operator/README.md](../operator/README.md); `GET /v1/modules` lists the
-installed modules). Activating needs the right to grant rights at the root room; `$TOKEN` is a
-token of such an account, for example the administrator's start token of the tenant:
+From `0.4.0-pre.1` on nobody activates the studio. Once the operator has installed its package (see
+[../operator/README.md](../operator/README.md); `GET /v1/modules` lists the installed modules), the
+kernel makes it active in every development tenant: in a new one from its creation, in an existing
+one at the module sync after the next start, and in a tenant switched to development mode at the
+switch. That creates the room `studio` and the two profiles below. In a tenant that is not a
+development tenant the studio is never active, and `POST /v1/modules/studio/activate` is refused
+with `module.development_only`.
+
+Up to `0.3.1` the studio was activated by hand in a development tenant, by an account with the
+right to grant rights at the root room:
 
 ```sh
 curl -X POST -H "Authorization: Bearer $TOKEN" $SERVER/v1/modules/studio/activate
 ```
-
-Activation creates the room `studio` and the two profiles below. In a tenant that is not a
-development tenant the kernel refuses with `module.development_only`.
 
 ## Profiles
 
@@ -44,9 +47,9 @@ the studio's types:
 
 `GET /v1/rooms` names the module rooms, `studio` among them, and the root room with their ids.
 
-Neither profile grants `freeze`. From `0.4.0` on (planned) sources cannot be frozen at all, even
-by an account that holds `freeze` on all types; with `0.3.1` such an account can freeze them, and
-that cannot be undone. Do not freeze modules or files of the studio.
+Neither profile grants `freeze`. From `0.4.0-pre.1` on sources cannot be frozen at all, even by an
+account that holds `freeze` on all types (`object.no_freeze`); with `0.3.1` such an account can
+freeze them, and that cannot be undone. Do not freeze modules or files of `0.3.1`.
 
 An assignment at any other room makes the profile act there: it gives rights on the studio's types
 in that room, but no access to the modules in the room `studio`. Assigning needs the right to grant
@@ -54,11 +57,9 @@ rights in the assignment's room (see the kernel's
 [tenant administration documentation](https://github.com/i3cm-org/i3cm-base/blob/main/docs/tenant-admin/profiles-and-rights.md)).
 
 - `studio:viewer` suits reviewers who read modules under development without changing them.
-- `studio:developer` is for people and agents who load, edit and save modules. On kernel 0.12.0
-  `i3cm studio load` with new files (always the first `load` of a module) also needs the guardian
-  role; developers can create modules and new files in the workbench instead (read from the code,
-  not yet tried; see
-  [../developer/studio.md](../developer/studio.md#before-you-start)).
+- `studio:developer` is for people and agents who load, edit and save modules. (With `0.3.1` on
+  kernel 0.12.0, `i3cm studio load` with new files also needed the guardian role; see
+  [../developer/studio.md](../developer/studio.md#before-you-start).)
 - From kernel 0.12.0 on, the server's source check (`POST /v1/catalog/check`) is open to any
   signed-in account of a development tenant; it needs no profile of the studio. On older kernels
   it is open to guardians and to whoever may write `studio:SourceFile`.
@@ -71,7 +72,14 @@ module deletes its files.
 
 ## What people see
 
-- The page `studio` with the workbench (see [../developer/studio.md](../developer/studio.md)).
+Active is not visible. Right after the studio became active nobody holds its profiles, not even
+the tenant administrator: assign them first, also to yourself, as above.
+
+- The page `main` of the studio ("Studio" in the header) with the workbench, declared for holders
+  of `studio:viewer` or `studio:developer` (see [../developer/studio.md](../developer/studio.md)).
+  The server lists it only for them (`GET /v1/ui/pages`); the frame of kernel 0.12.6 does not read
+  that list yet and shows the button to every account of a development tenant, but the page shows
+  nothing such an account may not read.
 - The aspect `studio:sources` in the user interface and the mounted file system: modules under
   development with their files.
 

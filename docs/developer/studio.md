@@ -6,44 +6,54 @@ is written in a classic IDE; the local `i3cm` program creates scaffolds for it.
 
 ## Before you start
 
-- A development tenant with the studio active and the profile `studio:developer` for you (see
-  [../tenant-admin/README.md](../tenant-admin/README.md)).
+- A development tenant (below). From `0.4.0-pre.1` on the studio is active there by itself, once
+  its package is installed on the instance (see [../operator/README.md](../operator/README.md));
+  nobody activates it.
+- The profile `studio:developer` for you, or `studio:viewer` to read only (see
+  [../tenant-admin/README.md](../tenant-admin/README.md)). Active is not visible: without a
+  profile of the studio the server does not list its page for you, and you cannot read the
+  modules in the room `studio`. In a fresh tenant the administrator assigns the profile first,
+  also to themselves.
 - The local tool `i3cm` of the kernel, set up with `i3cm init` for that tenant, or registered per
   repository (below).
 - A module repository: a directory with `i3cm/module.ts`.
-- **On kernel 0.12.0, for `i3cm studio load` with new files** (always the case on the first
-  `load` of a module): an account with the guardian role, such as `base:admin`. `load` creates new
-  files without naming their room, so the kernel checks `create` in the root room, where the
-  studio's profiles give nothing; with `studio:developer` alone the order fails with
-  `rights.denied` (`"art": "create"`, `"type": "studio:SourceFile"`) and changes nothing. A
-  `load` that only changes or deletes files works with `studio:developer`. Ways around it: a
-  guardian does the first `load` (and then takes the files out of the root room, see
-  [Loading and saving a repository](#loading-and-saving-a-repository)), or you create the module and its new files in the workbench on
-  the page `studio`, which passes the room `studio` when it creates a file (read from the code,
-  not yet tried). A kernel in which `i3cm studio load` names the room of new files removes this
-  limit.
 
-This page describes the package `0.3.1`, built for kernel 0.12.0.
+This page describes the package `0.4.0-pre.1`, a pre-release built for kernel 0.12.6; older
+kernels refuse it. Where `0.3.1` on kernel 0.12.0 behaves differently, the page says so.
+
+**`0.3.1` on kernel 0.12.0:** `i3cm studio load` with new files (always the case on the first
+`load` of a module) needs an account with the guardian role, such as `base:admin`, because that
+kernel's `load` creates new files without naming their room; with `studio:developer` alone the
+order fails with `rights.denied` and changes nothing. From kernel 0.12.1 on `load` creates new
+files in the module's room, and `studio:developer` is enough.
 
 ## Development tenants
 
 The studio runs only in development tenants. A tenant is a development tenant from its creation
-on. The same setting that allows development tenants also lets the instance install module
+on, or after an operator switched it, for good (from kernel 0.12.4 on). Kernel 0.12.6 has two
+switches: `I3CM_ALLOW_DEVELOPMENT=true` allows development tenants, and
+`I3CM_ALLOW_UNSIGNED_PACKAGES=true` (which needs the first) also lets the instance install module
 packages without a trusted signature, with a warning, so packages you build by hand for your own
-modules can be installed there.
+modules can be installed there. The studio's own package is signed by the organization, whose key
+the kernel carries from 0.12.4 on, so it needs only the first switch.
 
 - **With the start tool** ([i3cm-start](https://github.com/i3cm-org/i3cm-start)),
   `up single --development` starts a development instance and creates a development tenant (`dev`
-  by default). The start tool sets the switch itself; do not set it by hand. The mode is fixed at
-  the first start.
-- **Without the start tool**, the operator sets the environment variable
-  `I3CM_ALLOW_DEVELOPMENT=true` for the server and creates development tenants with
-  `i3cm-server init-tenant <name> --development` (see [../operator/README.md](../operator/README.md)).
+  by default). The start tool sets the switches itself; do not set them by hand. How it installs
+  a package you have is described there.
+- **Without the start tool**, the operator sets `I3CM_ALLOW_DEVELOPMENT=true` (and, for your own
+  unsigned packages, `I3CM_ALLOW_UNSIGNED_PACKAGES=true`) for the server and creates development
+  tenants with `i3cm-server init-tenant <name> --development` (see
+  [../operator/README.md](../operator/README.md)).
+- **Later, in a running instance:** an operator switches an existing tenant to a development
+  tenant with `i3cm-server set-development <tenant> --confirm <tenant>` or the operator route
+  `PUT /v1/operator/tenants/{id}/development`. There is no way back. The switch activates the
+  studio in that tenant at once. The studio offers no page and no command for this; the kernel's
+  [operator documentation](https://github.com/i3cm-org/i3cm-base/blob/main/docs/operator/tenants-and-modules.md#development-tenants)
+  describes it.
 
-**Not in kernel 0.12.0, planned for a later 0.12 release:** a separate switch for unsigned
-packages, so that allowing development tenants no longer allows unsigned packages by itself, and
-switching an existing instance to development mode later, with no way back. This page is updated
-when the kernel provides them.
+On kernel 0.12.0 (`0.3.1`) one switch, `I3CM_ALLOW_DEVELOPMENT`, did both, and tenants could not be
+switched later.
 
 ## Profiles and rooms
 
@@ -63,12 +73,20 @@ everything the studio stores lies there.
 **Source check.** From kernel 0.12.0 on, any signed-in account of a development tenant may
 call the server's source check (`POST /v1/catalog/check`); it needs no profile of the studio. On
 older kernels only guardians and accounts that may write `studio:SourceFile` may call it. In other
-tenants the check is refused. Kernel 0.12.0 does not limit how many checks run at the same
-time; each check is bounded in size and time.
+tenants the check is refused. Each check is bounded in size and time, and from kernel 0.12.2 on at
+most 2 checks run at the same time per tenant and 4 per instance; one more is answered with
+`429 check.busy` (the workbench's answer to that is below).
 
 ## The studio page
 
-The page `studio` shows the kernel's workbench:
+The studio declares one page, `main` at the level `work` (a button in the header, titled
+"Studio"), for holders of `studio:viewer`; `studio:developer` includes it. The server lists it so
+in `GET /v1/ui/pages`. The frame of kernel 0.12.6 does not read that list yet: it still shows the
+button to every account that loads the studio's template file, and the page shows nothing such an
+account may not read. A reader sees the workbench but cannot write; the server decides every
+request.
+
+The page shows the studio's workbench, `<studio-workbench>`, browser code of this module:
 
 * **Edit:** below, three columns. Left the packages of the catalog (the module being edited is
   writable, all others read only) with their types, aspects, profiles and rooms, and their
@@ -81,12 +99,32 @@ The page `studio` shows the kernel's workbench:
   or referencing types; from the editor a type can be shown there to set a reference to it.
 * **Check:** after each change the unsaved state of all files goes to the server's source check;
   every issue is listed, not only the first. While there are errors, the last good catalog stays
-  on screen.
-* **Save:** writes all changed files in one order (all or nothing). A new file is created, linked
-  to its module and filled in one order; deleting a file is an order too.
+  on screen. When the check is busy (`429 check.busy`), the last issues stay, a hint above them
+  says so, and the check is tried again after 2 seconds, at most three times; then the hint stays
+  until the next change checks again. When the server has no source check (`404` or `405`), a
+  hint says so and the diagram shows the installed catalog.
+* **Save:** writes all changed files in one order (all or nothing). A new file is created in the
+  first room its module names (`rooms` of the module, read with `GET /v1/objects/{id}`), linked to
+  its module and filled in one order; deleting a file is an order too. If you may read none of the
+  module's rooms, the workbench creates no file and says so. *New module* creates the module in the
+  room `studio`, or nothing if that room is not readable for you; the name follows the rule of
+  `i3cm scaffold` (a letter, then letters, digits, `_` or `-`, at most 64 characters).
+* **Refused writes:** when the kernel refuses an order because a file is locked by someone else
+  (`lock.held`), frozen (`object.frozen`) or larger than 1 MiB (`content.inline_too_large`), the
+  workbench names the file and the reason; the order changed nothing.
 
-The kernel's [UI documentation](https://github.com/i3cm-org/i3cm-base/blob/main/docs/developer/ui.md)
-describes the component in full.
+Lists are read in pages of 500, each object once by its id. The texts of the workbench are in
+English and German. The module's color starts at number 15 of the tenant's color scheme. The
+aspect `studio:sources` gives modules and files the studio's icons; the kernel carries them in the
+catalog, but kernel 0.12.6 shows such icons only in default views, which the studio's types do not
+declare, and its tree shows no icons yet, so they are not visible there yet.
+
+**`0.3.1`** used the kernel's component `<base-source-workbench>` on the page `studio`, configured
+with the studio's names in the page template; the kernel's
+[UI documentation](https://github.com/i3cm-org/i3cm-base/blob/main/docs/developer/ui.md) describes
+it. Kernel 0.12.6 still brings that component (a `0.3.1` package on kernel 0.12.6 is not
+tried); a later kernel removes it. The studio's own workbench does what the kernel's did, plus the room of new files,
+the messages for refused writes and the handling of a busy or missing check.
 
 The files are ordinary objects with content, so they can also be edited in the mounted file system
 (in the aspect `studio:sources`, see [types.md](types.md)) or through the API.
@@ -105,8 +143,8 @@ i3cm studio save      # files below i3cm/ := tenant (never ops/ or anything outs
   upwards (or from `-C <path>`).
 - `load` makes the tenant equal to the disk in one order: it creates, changes and **deletes**
   source files in the tenant, and records `git describe --always --dirty` as `revision` (empty
-  without git). A new module is created by its first `load` (on kernel 0.12.0 by a guardian, see
-  [Before you start](#before-you-start)), or with *New module* in the workbench.
+  without git). New files go to the module's room. A new module is created by its first `load`
+  (in the room `studio`), or with *New module* in the workbench.
 - `save` makes the disk equal to the tenant, only below `i3cm/`: it writes and **deletes** files
   there. It needs the module in the tenant (`load` first).
 - Hidden files and directories (starting with `.`) and `node_modules` are neither loaded nor
@@ -135,18 +173,13 @@ Known limits:
 - Use one clone of a repository per tenant. Two clones of the same module against the same tenant
   are not told apart: a `load` from one clone does not count as a change in the tenant for the
   other, so a `save` from the other overwrites without a warning.
-- `load` creates new source files without naming their room; only the module itself gets the room
-  `studio`. On kernel 0.12.0 a new file then needs `create` in the root room: for a developer
-  without the guardian role `load` fails with `rights.denied` as soon as it would create a file
-  (see [Before you start](#before-you-start)), and for a guardian every new file lies in the root
-  room as well as in `studio`. Loading works as intended only with a kernel in which
-  `i3cm studio load` names the room of new files. Files changed or deleted by `load` are not
-  affected.
 - The content of a file is sent inline in the order and is limited to 1 MiB per file. The kernel
   refuses a larger file with `content.inline_too_large`; the order fails as a whole, so nothing is
-  changed. How the command and the workbench show the message is not yet tried.
+  changed. The workbench names the file; how `i3cm studio load` shows the message is not yet
+  tried.
 
-**Files that also lie in the root room.** The second placement grants nothing (no profile of the
+**Files that also lie in the root room.** On kernel 0.12.0 a guardian's `load` filed each new file
+in the root room as well as in `studio`. The second placement grants nothing (no profile of the
 studio gives rights in the root room), but it is not wanted. An account with the guardian role
 takes such a file out of the root room by moving it from there to the room `studio`:
 

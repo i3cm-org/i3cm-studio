@@ -1,7 +1,7 @@
 # 0010 — The module counts its versions on its own and names the kernel each one is built for
 
 - Status: accepted
-- Date: 2026-12-07
+- Date: 2026-12-07 (updated 2026-12-16)
 
 ## Context
 
@@ -42,3 +42,6 @@ would have no number of its own.
   version against `CHANGELOG.md`; the other places are kept in step by hand.
 - Until the manifest names a kernel version, nothing stops installing a package on an unsuitable
   kernel; the documentation has to say which kernel fits.
+- From kernel 0.12.2 on the manifest can name the smallest kernel (`minKernel`), and older kernels
+  refuse the package. The module names it from `0.4.0-pre.1` on (0.12.6); it is one more place to
+  raise with the kernel, kept in step by hand, and a test checks that the catalog carries it.

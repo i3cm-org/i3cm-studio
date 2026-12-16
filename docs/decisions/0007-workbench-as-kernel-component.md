@@ -1,6 +1,6 @@
 # 0007 — The source workbench is a general component of the kernel
 
-- Status: accepted (for `0.3.x`; to be superseded by [0008](0008-studio-leaves-the-kernel-repository.md) with `0.4.0`)
+- Status: accepted (for `0.3.x`; to be superseded by [0008](0008-studio-leaves-the-kernel-repository.md) with `0.4.0`; no longer used from `0.4.0-pre.1` on)
 - Date: 2026-11-27
 
 ## Context
@@ -27,3 +27,6 @@ blocks.
 
 - Changes to the workbench are kernel changes and follow the kernel's releases.
 - Any module with files stored as objects can use the same page.
+- From `0.4.0-pre.1` on the studio brings its own workbench (see
+  [0008](0008-studio-leaves-the-kernel-repository.md)); the kernel's component stays in kernel
+  0.12.6 for `0.3.x` and is removed by a later kernel.

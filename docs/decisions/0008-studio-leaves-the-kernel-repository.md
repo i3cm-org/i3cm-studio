@@ -1,7 +1,7 @@
 # 0008 — The studio leaves the kernel repository
 
 - Status: accepted
-- Date: 2026-12-06 (accepted 2026-12-07)
+- Date: 2026-12-06 (accepted 2026-12-07, updated 2026-12-16)
 
 ## Context
 
@@ -56,3 +56,9 @@ The delivery comes in this order, each step a working state of its own:
 - Until `0.4.0`, [0007](0007-workbench-as-kernel-component.md) stays in force for `0.3.x`; with
   `0.4.0` it is superseded by this record.
 - The documentation of `i3cm studio` stays with the command in the kernel.
+- State of the delivery: step 1 is `0.3.1`. Step 2 is in kernel 0.12.2: the frame exports the
+  helpers for tool pages from `@i3cm/ui` and types its three components, at most 2 source checks
+  run at a time per tenant, and a module can be mandatory in development tenants only and name its
+  smallest kernel. The pre-release `0.4.0-pre.1`, built for kernel 0.12.6, brings the workbench as
+  the module's code and is active by itself in development tenants; it is still installed by hand.
+  Step 3 is complete once a kernel image bundles `0.4.0`.

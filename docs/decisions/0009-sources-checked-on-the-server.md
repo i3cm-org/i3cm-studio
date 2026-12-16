@@ -1,7 +1,7 @@
 # 0009 — Sources are checked on the server, in their unsaved state
 
 - Status: accepted
-- Date: 2026-11-27 (updated 2026-12-07)
+- Date: 2026-11-27 (updated 2026-12-07, 2026-12-16)
 
 ## Context
 
@@ -28,7 +28,9 @@ installation. Developers want to see problems while they type, not after saving.
   development tenants. Before kernel 0.12.0 it was also limited to guardians and to people who
   may write source files. From kernel 0.12.0 on any signed-in account of a development tenant may
   call it, without a profile of the studio (see [0008](0008-studio-leaves-the-kernel-repository.md)).
-- Kernel 0.12.0 does not yet limit how many checks run at the same time. Each check is bounded in
-  size and time, and only development tenants offer it; a limit per tenant is planned before the
-  studio is active by itself in every development tenant.
+- Each check is bounded in size and time, and only development tenants offer it. Kernel 0.12.0
+  did not limit how many checks run at the same time; from kernel 0.12.2 on at most 2 run per
+  tenant and 4 per instance, and one more is answered with `429 check.busy`. The workbench of
+  `0.4.0-pre.1` keeps the last issues then, says so and tries again after 2 seconds, at most three
+  times; the next change checks again.
 - Outside the kernel image the server needs `node` and `typecat`.

@@ -23,8 +23,8 @@ Due to limitations in my Claude plan, work on the next milestone is paused: this
 ## Overview
 
 Development studio module for [i3cm](https://github.com/i3cm-org/i3cm-base)
-(namespace `studio:`). It is a tool module that can only be activated in
-development tenants.
+(namespace `studio:`). It is a tool module for development tenants: from `0.4.0-pre.1` on it is
+active by itself in every development tenant and in no other tenant.
 
 The studio edits the declarative part of an i3cm module (types, aspects, views, profiles, rooms,
 texts) in the browser, checks it with the server on every change, and shows the types as a
@@ -32,21 +32,30 @@ simplified UML diagram. Module code (operations, hooks) is written in a classic 
 `i3cm` program loads a module repository into a development tenant, saves it back and creates
 scaffolds for the IDE.
 
-This repository holds the module itself: types, profiles, room, aspect, translations, the UI
-templates and, in `ops/`, the module code (Rust, WebAssembly): two hooks that keep the path of a
-source file inside `i3cm/` and unique within its module. The browser components and the
+This repository holds the module itself: types, profiles, room, aspect, icons, translations, the
+UI templates, the workbench as browser code (`i3cm/ui/studio.ts` and `i3cm/ui/sources.ts`, the
+component `<studio-workbench>` on the page `main`) and, in `ops/`, the module code (Rust,
+WebAssembly): two hooks that keep the path of a source file inside `i3cm/` and unique within its
+module. The general building blocks (editor, diagram, issue list), the source check and the
 `i3cm studio` / `i3cm scaffold` commands belong to the i3cm kernel.
 
-Version: `0.3.1`, built for kernel 0.12.0. The module counts its versions on its own;
-[CHANGELOG.md](CHANGELOG.md) names the kernel each version is built for and its known limits.
+Version: `0.4.0-pre.1`, a pre-release built for kernel 0.12.6 and refused by older kernels; not
+for production. The last release is `0.3.1`, built for kernel 0.12.0. The module counts its
+versions on its own; [CHANGELOG.md](CHANGELOG.md) names the kernel each version is built for and
+its known limits.
 
 - Documentation: [docs/README.md](docs/README.md) (architecture, working with the studio, types,
   operations and hooks, build and test, operating, tenant setup, decisions)
-- Checks without a server: `node --test test/*.test.mjs` (structure of this repository),
-  `cd ops && cargo test` (rules of the module code) and the kernel's `typecat check`
+- Layout: `i3cm/` (declarations, texts, templates, icons, browser code), `ops/` (module code),
+  `test/` (structure of the repository, catalog part), `test/ui/` (browser code against the
+  kernel's frame)
+- Checks without a server: the node tests (`test/*.test.mjs`, `test/ui/*.test.mjs`, the browser
+  code with `I3CM_FRAME_UI` set to the kernel's `ui/`), `cd ops && cargo test` (rules of the
+  module code) and the kernel's `typecat check`
   ([docs/developer/build-and-test.md](docs/developer/build-and-test.md))
 - CI: every push runs these checks, clippy and the component build (`.github/workflows/ci.yml`);
-  a tag `v*` also packs, signs and publishes the module, with the version taken from the tag
+  a tag `v*` also packs, signs and publishes the module, with the version taken from the tag (a
+  tag with a pre-release part, such as `v0.4.0-pre.1`, as a pre-release)
 
 ## License
 

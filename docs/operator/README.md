@@ -5,21 +5,28 @@ operator's part is to allow development tenants and to install the package.
 
 ## Allow development tenants
 
-The studio declares `developmentOnly: true`: it can only be activated in a development tenant. The
-operator allows development tenants per instance and creates them:
+The studio declares `mandatory: "development"` and `developmentOnly: true`: once its package is
+installed, the kernel activates it by itself in every development tenant and never in other
+tenants, where activating it is refused. The operator allows development tenants per instance and
+creates them:
 
 ```sh
 I3CM_ALLOW_DEVELOPMENT=true i3cm-server init-tenant acme-dev --development
 ```
 
-`I3CM_ALLOW_DEVELOPMENT` must be set for the server too. An instance started with the start tool
-([i3cm-start](https://github.com/i3cm-org/i3cm-start)) as `up single --development` is a
-development instance with a development tenant (`dev` by default); the start tool sets the switch
-itself, do not set it by hand there, and the mode is fixed at the first start. On such an instance the kernel also
-installs module packages without a trusted signature, with a warning, so that a module under
-development need not be signed for every build. The flag is a convenience, not a security
-boundary: run development tenants on an instance of their own, never next to business data. A
-tenant is a development tenant from its creation on (`--development`). The kernel's
+`I3CM_ALLOW_DEVELOPMENT` must be set for the server too. From kernel 0.12.4 on it allows
+development tenants only; installing module packages without a trusted signature (packages you
+build by hand for your own modules) needs `I3CM_ALLOW_UNSIGNED_PACKAGES=true` as well, with a
+warning. The studio's package is signed by the organization, whose key the kernel carries from
+0.12.4 on, so it needs no second switch. An existing tenant can be switched to a development
+tenant later, for good, with `i3cm-server set-development <tenant> --confirm <tenant>` (or
+`PUT /v1/operator/tenants/{id}/development`); the switch activates the studio there at once.
+
+An instance started with the start tool ([i3cm-start](https://github.com/i3cm-org/i3cm-start)) as
+`up single --development` is a development instance with a development tenant (`dev` by default);
+the start tool sets the switches itself, do not set them by hand there. The switches are a
+convenience, not a security boundary: run development tenants on an instance of their own, never
+next to business data. The kernel's
 [operator documentation](https://github.com/i3cm-org/i3cm-base/blob/main/docs/operator/tenants-and-modules.md)
 describes development tenants and installing modules in full.
 
@@ -27,22 +34,17 @@ describes development tenants and installing modules in full.
 
 The CI builds the package `studio-<version>.tar.gz` on every version tag, signs it with the
 organization's module signing key (`studio-<version>.tar.gz.sig`) and publishes both as a release
-of this repository. `0.3.1` is the first signed and published package; `0.3.0` was built unsigned
-and has no published package. Download both files of the release and install them on the host of
-the main container, with the same modules directory as the server:
+of this repository; a tag with a pre-release part, such as `v0.4.0-pre.1`, as a pre-release.
+`0.3.1` is the first signed and published package; `0.3.0` was built unsigned and has no published
+package. Kernel 0.12.6 does not bundle the studio yet: download both files of the release and
+install them on the host of the main container, with the same modules directory as the server:
 
 ```sh
-i3cm-server module install studio-0.3.1.tar.gz            # signature read from the .sig file
+i3cm-server module install studio-0.4.0-pre.1.tar.gz      # signature read from the .sig file
 ```
 
-Kernel 0.12.0 does not carry the organization's public key yet, and the key is not published
-yet. The normal way for `0.3.1` is therefore a development instance, which installs the package
-without a trusted signature, with a warning; other instances refuse it. Once the key is published,
-it can be given to the kernel as a trusted key (`I3CM_TRUSTED_KEYS`, or `I3CM_TRUSTED_KEYS_FILE`
-with one key per line; see the kernel's
-[configuration](https://github.com/i3cm-org/i3cm-base/blob/main/docs/operator/configuration.md)).
-Set it for the server of the main containers permanently, not only for the install command: the
-server checks the signatures of installed modules again at every start.
+Kernel 0.12.6 trusts the organization's key out of the box. The module is in force after the next
+start of the main containers; the module sync then activates it in every development tenant.
 
 On an instance of the start tool, do not use the command above; follow the start tool's
 documentation for installing a package you have (on a development instance it names the command
@@ -51,17 +53,22 @@ documentation for installing a package you have (on a development instance it na
 Once a release is listed in the module registry, `i3cm-server module install studio@<version>
 --registry <url>` installs it with checksum and signature from there.
 
-**Upgrading from 0.3.0:** install `0.3.1` over it. Types, profiles, hooks and the room are
-unchanged; there is nothing to migrate, and existing modules, files and assignments stay as they
-are.
+**Kernel version.** `0.4.0-pre.1` is built for kernel 0.12.6 and names it as its smallest kernel
+(`minKernel` `0.12.6`). **Do not install it on an older kernel.** Kernels from 0.12.2 on refuse it
+(`module.kernel_too_old`) and leave it out at start if its files are there anyway; kernels before
+0.12.2 refuse it as well, because they read `mandatory` only as true or false, and do not start
+with its files in the modules directory. Before going back to an older kernel, remove the studio
+from the modules directory. `0.3.1` is built for kernel 0.12.0 and names no smallest kernel
+([CHANGELOG.md](../../CHANGELOG.md) lists the kernel of every version).
 
-The module is in force after the next start of the main containers. Then a tenant administrator
-of a development tenant can activate it (see [../tenant-admin/README.md](../tenant-admin/README.md)).
+**`0.4.0-pre.1` is a pre-release, not for production.** It is published to try the studio on
+kernel 0.12.6 before `0.4.0`.
 
-The package needs the module `base` and a kernel that supports the module interface
-`i3cm:module@0.6.6`. `0.3.1` is built for kernel 0.12.0; `0.3.0` was built for the 0.11 kernel
-([CHANGELOG.md](../../CHANGELOG.md) lists the kernel of every version). The package manifest does
-not name a kernel version, so the kernel does not check this; install the version that fits.
+**Upgrading from `0.3.1`:** first the kernel to 0.12.6, then install `0.4.0-pre.1` over the
+studio. Types, profiles, hooks and the room are unchanged; existing modules, files and
+assignments stay as they are. After the next start the studio is active in every development
+tenant, also where it was never activated. **Upgrading from `0.3.0`** to `0.3.1` on kernel 0.12.0:
+install over it; there is nothing to migrate.
 
 ## Source check
 
@@ -69,11 +76,12 @@ The workbench checks unsaved sources with the kernel's `POST /v1/catalog/check`.
 them with `node` and `typecat`; the kernel image sets everything it needs. Outside the image set
 `I3CM_NODE`, `I3CM_TYPECAT` and `I3CM_TYPES_DIR` (see the kernel's
 [configuration](https://github.com/i3cm-org/i3cm-base/blob/main/docs/operator/configuration.md)).
-The check builds declarations sent by the caller on the server. From kernel 0.12.0 on it is
-open in development tenants to any signed-in account (on older kernels only to guardians and
-whoever may write `studio:SourceFile`), and refused in other tenants. Kernel 0.12.0 does not
-yet limit how many checks run at the same time; each check is bounded in size and time, so the
-risk is load on a development instance from a signed-in account, not access to data.
+The check builds declarations sent by the caller on the server. It is open in development tenants
+to any signed-in account (from kernel 0.12.0 on; on older kernels only to guardians and whoever may
+write `studio:SourceFile`), and refused in other tenants. Each check is bounded in size and time,
+and from kernel 0.12.2 on at most 2 checks run at the same time per tenant and 4 per instance; one
+more is answered with `429 check.busy`, which the workbench shows and tries again. Kernel 0.12.0
+had no such limit.
 
 ## What it stores
 
@@ -84,22 +92,11 @@ back up separately.
 
 ## Planned
 
-- With the module version `0.4.0`, for a kernel version after 0.12.0, the studio is planned to ship
-  inside the kernel image as a package of its own instead of being installed separately. It is
-  then active by itself in every development tenant and never in other tenants; an instance
-  without development tenants has the package but no active studio
-  ([decision 0008](../decisions/0008-studio-leaves-the-kernel-repository.md)).
-- With `0.4.0`, module sources are planned to be never frozen
-  ([decision 0011](../decisions/0011-sources-are-never-frozen.md)). A source frozen under `0.3.x`
-  stays frozen; save the module to its repository first, then remove it with `purge-object` and
-  load it again.
-- Before that, the kernel is planned to limit how many source checks run at the same time.
-- Not in kernel 0.12.0, planned for a later 0.12 release:
-  - a separate switch for unsigned packages (`I3CM_ALLOW_UNSIGNED_PACKAGES`), so that allowing
-    development tenants no longer allows unsigned packages by itself;
-  - switching an existing instance to development mode later, with no way back;
-  - the organization's public key built into the kernel, so that signed packages install without
-    configuring a trusted key.
-
-  This page is updated when the kernel provides them.
+- With `0.4.0`, the studio is planned to ship inside the kernel image of a later kernel version as
+  a package of its own, instead of being installed separately; a bundled package then replaces a
+  lower version installed by hand. An instance without development tenants has the package but no
+  active studio ([decision 0008](../decisions/0008-studio-leaves-the-kernel-repository.md)).
+- A source frozen under `0.3.x` stays frozen
+  ([decision 0011](../decisions/0011-sources-are-never-frozen.md)); save the module to its
+  repository first, then remove it with `purge-object` and load it again.
 - The local tool `i3cm studio` stays part of the kernel's program.

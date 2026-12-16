@@ -1,7 +1,7 @@
 # 0011 — Module sources are never frozen
 
 - Status: accepted
-- Date: 2026-12-07
+- Date: 2026-12-07 (updated 2026-12-16)
 
 ## Context
 
@@ -46,3 +46,4 @@ another name.
 - A source frozen while `0.3.x` was installed stays frozen after the upgrade to `0.4.0`; the marker
   does not thaw it. Such a module can only be saved to the repository and removed by an operator
   (`purge-object` on the module, which takes its files along), then loaded again.
+- The marker is first published in the pre-release `0.4.0-pre.1`.

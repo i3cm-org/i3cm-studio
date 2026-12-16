@@ -1,7 +1,7 @@
 # 0004 — The studio runs only in development tenants
 
 - Status: accepted
-- Date: 2026-11-27 (updated 2026-12-07)
+- Date: 2026-11-27 (updated 2026-12-07, 2026-12-16)
 
 ## Context
 
@@ -27,9 +27,12 @@ the server. That belongs where modules are written, not where a business works.
 - An operator who wants the studio allows development tenants; an instance of their own is
   recommended.
 - The flag is a convenience, not a security boundary.
-- Up to kernel 0.12.0 the same switch also lets the instance accept unsigned packages. Planned
-  for a later 0.12 release, not yet available: a separate switch for unsigned packages, and
-  switching an existing instance to development mode later, with no way back.
-- The decision stands with [0008](0008-studio-leaves-the-kernel-repository.md). Planned with
-  `0.4.0`: the studio ships inside the kernel image and is active by itself in development tenants
-  and never in other tenants. Until then (`0.3.x`) it is installed and activated by hand.
+- Up to kernel 0.12.0 the same switch also let the instance accept unsigned packages. From kernel
+  0.12.4 on unsigned packages need a second switch (`I3CM_ALLOW_UNSIGNED_PACKAGES`), and an
+  operator can switch an existing tenant to a development tenant later, with no way back.
+- The decision stands with [0008](0008-studio-leaves-the-kernel-repository.md). From
+  `0.4.0-pre.1` on the module also declares `mandatory: "development"`: the kernel (0.12.2 or
+  later) activates it by itself in every development tenant, also in one switched later, and
+  never in other tenants; `developmentOnly: true` stays beside it, as the kernel requires. Until
+  then (`0.3.x`) it was activated by hand. The package is still installed by hand until a kernel
+  image bundles it (planned with `0.4.0`).

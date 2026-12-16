@@ -15,19 +15,20 @@ Where to start, by what you want to do:
 | Know the rules the server enforces on source files | [developer/operations-and-hooks.md](developer/operations-and-hooks.md) |
 | Test, build and release this module | [developer/build-and-test.md](developer/build-and-test.md) |
 | Offer development tenants on an instance | [operator/README.md](operator/README.md) |
-| Activate the studio in a tenant and give people access | [tenant-admin/README.md](tenant-admin/README.md) |
+| Give people access to the studio in a tenant | [tenant-admin/README.md](tenant-admin/README.md) |
 
-The browser components and the command line tool the studio works with belong to the i3cm kernel
-and are documented there:
+The general building blocks and the command line tool the studio works with belong to the i3cm
+kernel and are documented there:
 
 - [Tools: `i3cm studio` and `i3cm scaffold`](https://github.com/i3cm-org/i3cm-base/blob/main/docs/developer/tools.md)
-- [UI: `<base-source-workbench>` and the components for tool pages](https://github.com/i3cm-org/i3cm-base/blob/main/docs/developer/ui.md)
+- [UI: module code in the browser, the components for tool pages and the helpers of `@i3cm/ui`](https://github.com/i3cm-org/i3cm-base/blob/main/docs/developer/ui.md)
 - [API: `POST /v1/catalog/check`](https://github.com/i3cm-org/i3cm-base/blob/main/docs/developer/api.md)
 - [Writing modules: types, modules, UI](https://github.com/i3cm-org/i3cm-base/tree/main/docs/developer)
 
 ## Status
 
-This documentation describes the studio package `0.3.1`, built for kernel 0.12.0, with the local
-tool `i3cm studio` of that kernel. The package `0.3.0` was built for the 0.11 kernel; [CHANGELOG.md](../CHANGELOG.md) lists
-every version with its kernel and the known limits. Changes for the next module version (`0.4.0`)
-are marked **planned**.
+This documentation describes the studio package `0.4.0-pre.1`, a pre-release built for kernel
+0.12.6 (and refused by older kernels), with the local tool `i3cm studio` of that kernel. It is not
+for production. The last release is `0.3.1`, built for kernel 0.12.0; where `0.3.1` behaves
+differently, the documents say so. [CHANGELOG.md](../CHANGELOG.md) lists every version with its
+kernel and the known limits. What comes with `0.4.0` and later is marked **planned**.
