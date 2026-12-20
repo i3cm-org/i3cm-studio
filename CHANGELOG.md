@@ -5,9 +5,9 @@ not follow the kernel's. Each version names the kernel it is built for; see
 [docs/decisions/0010](docs/decisions/0010-module-versions-count-on-their-own.md) and
 [docs/developer/build-and-test.md](docs/developer/build-and-test.md#kernel-version).
 
-## 0.4.0-pre.2 — unreleased
+## Unreleased
 
-Built for kernel 0.12.6, like `0.4.0-pre.1`. **Pre-release, not for production.**
+For `0.4.0-pre.2`, built for kernel 0.12.6 like `0.4.0-pre.1`. **Pre-release, not for production.**
 
 - **Saving goes through the kernel's upload:** the workbench uploads each changed or new file
   (`POST /v1/upload-tokens`, one upload per file) and attaches the pickup tickets with the
