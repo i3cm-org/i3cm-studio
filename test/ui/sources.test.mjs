@@ -2,7 +2,7 @@
 //   node --experimental-strip-types --test test/ui/sources.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { locate, blankComments, lineColumn, baseName, base64Text, contentOp, moduleNameOk, moduleTs, pathOk } from "../../i3cm/ui/sources.ts";
+import { locate, blankComments, lineColumn, baseName, contentOp, moduleNameOk, moduleTs, pathOk } from "../../i3cm/ui/sources.ts";
 
 const files = [
   { path: "types/loan.ts", text: 'import { ns } from "@i3cm/lib";\n\n@ns("lend")\nexport class Loan {\n  due?: LocalDate;\n}\n' },
@@ -73,11 +73,8 @@ test("lines, columns and file names", () => {
   assert.equal(baseName("module.ts"), "module.ts");
 });
 
-test("content operation with UTF-8 text", () => {
-  assert.equal(base64Text("Größe"), Buffer.from("Größe", "utf8").toString("base64"));
-  assert.deepEqual(contentOp("f", "types/a.ts", "x"), { op: "content", id: "f", mediaType: "text/plain", filename: "a.ts", base64: "eA==" });
-  const big = "ä".repeat(100000);
-  assert.equal(Buffer.from(base64Text(big), "base64").toString("utf8"), big);
+test("content operation from a pickup ticket", () => {
+  assert.deepEqual(contentOp("f", "types/a.ts", "tk_1"), { op: "content", id: "f", mediaType: "text/plain", filename: "a.ts", ticket: "tk_1" });
 });
 
 // The rule of `i3cm scaffold` for module names. The same table stands in the kernel's tests of the

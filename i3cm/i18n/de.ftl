@@ -65,4 +65,3 @@ studio-wb-ask-delete = { $path } löschen?
 studio-wb-file-error = { $path }: { $message }; nichts wurde geändert.
 studio-wb-lock-held = von jemand anderem gesperrt (lock.held)
 studio-wb-frozen = eingefroren (object.frozen)
-studio-wb-too-large = größer als der Server direkt annimmt, 1 MiB (content.inline_too_large)

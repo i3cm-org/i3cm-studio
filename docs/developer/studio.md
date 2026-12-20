@@ -103,15 +103,23 @@ The page shows the studio's workbench, `<studio-workbench>`, browser code of thi
   says so, and the check is tried again after 2 seconds, at most three times; then the hint stays
   until the next change checks again. When the server has no source check (`404` or `405`), a
   hint says so and the diagram shows the installed catalog.
-* **Save:** writes all changed files in one order (all or nothing). A new file is created in the
+* **Save:** uploads each changed file through the kernel's upload (`POST /v1/upload-tokens`, then
+  one request per file) and attaches the pickup tickets in one order (all or nothing). The
+  workbench sets no size limit of its own; only the limits of the upload apply. Tickets of a save
+  that failed are released (`POST /v1/tickets/release`). A new file is created in the
   first room its module names (`rooms` of the module, read with `GET /v1/objects/{id}`), linked to
   its module and filled in one order; deleting a file is an order too. If you may read none of the
-  module's rooms, the workbench creates no file and says so. *New module* creates the module in the
+  module's rooms, the workbench creates no file and says so. A new file's text goes through the
+  upload as well. *New module* creates the module in the
   room `studio`, or nothing if that room is not readable for you; the name follows the rule of
   `i3cm scaffold` (a letter, then letters, digits, `_` or `-`, at most 64 characters).
 * **Refused writes:** when the kernel refuses an order because a file is locked by someone else
-  (`lock.held`), frozen (`object.frozen`) or larger than 1 MiB (`content.inline_too_large`), the
-  workbench names the file and the reason; the order changed nothing.
+  (`lock.held`) or frozen (`object.frozen`), the workbench names the file and the reason; the
+  order changed nothing.
+* **Opening a module** reads the module, its files and their contents first and shows them only
+  then. If anything fails, the module open before stays open, with its files and unsaved changes,
+  and the picker shows it. A file whose content cannot be read is never shown as empty; only a file
+  without any content yet (`content.none`) opens empty.
 
 Lists are read in pages of 500, each object once by its id. The texts of the workbench are in
 English and German. The module's color starts at number 15 of the tenant's color scheme. The
@@ -173,10 +181,10 @@ Known limits:
 - Use one clone of a repository per tenant. Two clones of the same module against the same tenant
   are not told apart: a `load` from one clone does not count as a change in the tenant for the
   other, so a `save` from the other overwrites without a warning.
-- The content of a file is sent inline in the order and is limited to 1 MiB per file. The kernel
-  refuses a larger file with `content.inline_too_large`; the order fails as a whole, so nothing is
-  changed. The workbench names the file; how `i3cm studio load` shows the message is not yet
-  tried.
+- `i3cm studio load` (a command of the kernel's CLI) still sends the content of a file inline in
+  the order, limited to 1 MiB per file; the kernel refuses a larger file with
+  `content.inline_too_large` and the order fails as a whole, so nothing is changed. The workbench
+  no longer has this limit: it saves through the upload.
 
 **Files that also lie in the root room.** On kernel 0.12.0 a guardian's `load` filed each new file
 in the root room as well as in `studio`. The second placement grants nothing (no profile of the
