@@ -65,4 +65,3 @@ studio-wb-ask-delete = Delete { $path }?
 studio-wb-file-error = { $path }: { $message }; nothing was changed.
 studio-wb-lock-held = locked by someone else (lock.held)
 studio-wb-frozen = frozen (object.frozen)
-studio-wb-too-large = larger than the server takes inline, 1 MiB (content.inline_too_large)

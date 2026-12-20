@@ -54,6 +54,21 @@ async function open(routes, { check = () => ({ body: { catalog: CATALOG, issues:
   return { wb, api };
 }
 const orders = (api) => api.calls.filter((c) => c.method === "POST" && c.path === "/v1/orders");
+const UPLOAD = "POST /upload/t1?single=1&mediaType=text%2Fplain";
+const uploadsOf = (api) => api.calls.filter((c) => c.method === "POST" && c.path.startsWith("/upload/"));
+const releasesOf = (api) => api.calls.filter((c) => c.path === "/v1/tickets/release").map((c) => c.body.ticket);
+/** The server's upload: a token, then one pickup ticket per file (tk_1, tk_2, …); `texts` collects what was sent. */
+function uploadRoutes(texts = []) {
+  return {
+    "POST /v1/upload-tokens": { body: { token: "ut", url: "https://example.org/upload/t1", expires: "x", maxPartSize: 1, maxSize: 1 } },
+    [UPLOAD]: async ({ headers, body }) => {
+      assert.equal(headers.Authorization, "Upload ut");
+      texts.push(await body.text());
+      return { body: { sha256: "0".repeat(64), size: 1, ticket: `tk_${texts.length}` } };
+    },
+    "POST /v1/tickets/release": { body: { released: true } },
+  };
+}
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const FILES = [
@@ -111,15 +126,18 @@ test("opening a module loads its files, checks them and shows packages with oper
   assert.equal(wb.packagesBox.children[0].getAttribute("open"), "");
 });
 
-test("saving writes every changed file in one order", { skip }, async () => {
+test("saving uploads every changed file and attaches the tickets in one order", { skip }, async () => {
   const { wb } = await open(moduleRoutes({ files: FILES }));
   wb.editor.value = "changed module";
   wb.files[1].text = "changed type";
-  wb.api = fakeApi({ "POST /v1/orders": { body: { created: {} } } });
+  const texts = [];
+  wb.api = fakeApi({ ...uploadRoutes(texts), "POST /v1/orders": { body: { created: {} } } });
   await wb.save();
+  assert.deepEqual(texts, ["changed module", "changed type"]);
   const sent = orders(wb.api);
   assert.equal(sent.length, 1);
-  assert.deepEqual(sent[0].body.ops.map((o) => [o.op, o.id, o.filename]), [["content", "f1", "module.ts"], ["content", "f2", "loan.ts"]]);
+  assert.deepEqual(sent[0].body.ops.map((o) => [o.op, o.id, o.filename, o.ticket]), [["content", "f1", "module.ts", "tk_1"], ["content", "f2", "loan.ts", "tk_2"]]);
+  assert.ok(sent[0].body.ops.every((o) => !("base64" in o)), "no content inline");
   assert.ok(sent[0].headers["Idempotency-Key"]);
   assert.deepEqual(wb.dirtyFiles(), []);
   assert.equal(wb.state.textContent, "Saved 2 file(s).");
@@ -127,8 +145,10 @@ test("saving writes every changed file in one order", { skip }, async () => {
 
 test("a new module gets a checked name, the room studio and a first module.ts", { skip }, async () => {
   const created = { m2: false };
+  const texts = [];
   const routes = {
     ...moduleRoutes({ files: FILES }),
+    ...uploadRoutes(texts),
     "GET /v1/rooms": { body: { root: "r-root", studio: "r-studio" } },
     "POST /v1/orders": ({ body }) => {
       if (body.ops[0].ref === "m") { created.m2 = true; return { body: { created: { m: "m2" } } }; }
@@ -150,8 +170,8 @@ test("a new module gets a checked name, the room studio and a first module.ts", 
   const [create, link, content] = sent[1].body.ops;
   assert.deepEqual(create, { op: "create", ref: "f", room: "r-studio", types: { "studio:SourceFile": { path: "module.ts" } } });
   assert.deepEqual(link, { op: "link", reference: "studio:SourceFile.module", from: "f", to: "m2" });
-  assert.equal(content.filename, "module.ts");
-  assert.match(Buffer.from(content.base64, "base64").toString("utf8"), /name: "loans"/);
+  assert.deepEqual(content, { op: "content", id: "f", mediaType: "text/plain", filename: "module.ts", ticket: "tk_1" });
+  assert.match(texts[0], /name: "loans"/);
   assert.equal(wb.container.id, "m2");
   assert.ok(wb.files.some((f) => f.path === "module.ts" && f.id === "f9"));
 });
@@ -176,7 +196,7 @@ test("without the room studio no module is created", { skip }, async () => {
 });
 
 test("a new file lies in the first room the module names", { skip }, async () => {
-  const routes = { ...moduleRoutes({ files: FILES, rooms: ["r-two", "r-studio"] }), "POST /v1/orders": { body: { created: { f: "f3" } } } };
+  const routes = { ...moduleRoutes({ files: FILES, rooms: ["r-two", "r-studio"] }), ...uploadRoutes(), "POST /v1/orders": { body: { created: { f: "f3" } } } };
   const { wb, api } = await open(routes);
   wb.setMode("aspect");
   wb.ask = (_, value) => { assert.equal(value, "aspects/new.ts"); return "aspects/loans.ts"; };
@@ -192,21 +212,24 @@ test("a new file lies in the first room the module names", { skip }, async () =>
 });
 
 test("a module that names no readable room gets no new file", { skip }, async () => {
-  const { wb, api } = await open({ ...moduleRoutes({ files: FILES, rooms: [] }), "POST /v1/orders": { body: { created: { f: "f3" } } } });
+  const { wb, api } = await open({ ...moduleRoutes({ files: FILES, rooms: [] }), ...uploadRoutes(), "POST /v1/orders": { body: { created: { f: "f3" } } } });
   assert.equal(wb.container.room, null);
   wb.ask = () => "types/new.ts";
   await wb.newFile();
   assert.equal(orders(api).length, 0);
+  assert.equal(uploadsOf(api).length, 0);
   assert.equal(wb.state.textContent, "The module names no room you may read: no file was created in it.");
   assert.equal(wb.files.length, 2);
 });
 
-for (const [errorId, words] of [["lock.held", "locked by someone else"], ["object.frozen", "frozen"], ["content.inline_too_large", "1 MiB"]]) {
-  test(`${errorId} on saving names the file and changes nothing`, { skip }, async () => {
+for (const [errorId, words] of [["lock.held", "locked by someone else"], ["object.frozen", "frozen"]]) {
+  test(`${errorId} on saving names the file, changes nothing and gives the ticket up`, { skip }, async () => {
     const { wb } = await open(moduleRoutes({ files: FILES }));
     wb.files[1].text = "changed type";
-    wb.api = fakeApi({ "POST /v1/orders": { status: errorId === "content.inline_too_large" ? 413 : 409, body: { error_id: errorId, description: errorId, params: { id: "f2" } } } });
+    wb.api = fakeApi({ ...uploadRoutes(), "POST /v1/orders": { status: 409, body: { error_id: errorId, description: errorId, params: { id: "f2" } } } });
     await wb.save();
+    await settle();
+    assert.deepEqual(releasesOf(wb.api), ["tk_1"]);
     assert.ok(wb.state.textContent.startsWith("types/loan.ts: "), wb.state.textContent);
     assert.ok(wb.state.textContent.includes(words), wb.state.textContent);
     assert.ok(wb.state.textContent.endsWith("nothing was changed."));
@@ -283,4 +306,58 @@ test("without modules the workbench says how to start", { skip }, async () => {
   const { wb } = await open({ [LIST]: { body: [] }, "GET /v1/catalog": { body: { modules: [], types: [], references: [] } } });
   assert.equal(wb.state.textContent, "No module yet: create one with New module.");
   assert.equal(wb.container, null);
+});
+
+test("a large file is uploaded like any other: no size limit of the workbench", { skip }, async () => {
+  const { wb } = await open(moduleRoutes({ files: FILES }));
+  const big = "x".repeat(2 * 1024 * 1024);
+  wb.files[1].text = big;
+  const texts = [];
+  wb.api = fakeApi({ ...uploadRoutes(texts), "POST /v1/orders": { body: { created: {} } } });
+  await wb.save();
+  assert.equal(texts[0].length, big.length);
+  assert.equal(wb.state.textContent, "Saved 1 file(s).");
+});
+
+test("a failed upload sends no order, keeps the changes and gives up the tickets it got", { skip }, async () => {
+  const { wb } = await open(moduleRoutes({ files: FILES }));
+  wb.editor.value = "changed module";
+  wb.files[1].text = "changed type";
+  let n = 0;
+  wb.api = fakeApi({ ...uploadRoutes(), [UPLOAD]: () => (++n === 1 ? { body: { ticket: "tk_a" } } : { status: 507, body: { error_id: "upload.staging_full", description: "staging full" } }) });
+  await wb.save();
+  await settle();
+  assert.equal(orders(wb.api).length, 0);
+  assert.match(wb.state.textContent, /staging full/);
+  assert.deepEqual(wb.dirtyFiles().map((f) => f.path), ["module.ts", "types/loan.ts"]);
+  assert.deepEqual(releasesOf(wb.api), ["tk_a"]);
+});
+
+test("a file without content yet opens empty", { skip }, async () => {
+  const routes = moduleRoutes({ files: FILES });
+  routes["GET /v1/objects/f2/content"] = { status: 404, body: { error_id: "content.none", description: "the object has no content" } };
+  const { wb } = await open(routes);
+  assert.equal(wb.files.find((f) => f.id === "f2").text, "");
+  assert.equal(wb.state.textContent, "");
+});
+
+test("a content that cannot be read is never shown as an empty file: the module before stays open", { skip }, async () => {
+  const two = moduleRoutes({ id: "m2", name: "loans", files: [{ id: "g1", path: "module.ts", text: "x" }] });
+  two["GET /v1/objects/g1/content"] = { status: 500, body: { error_id: "internal", description: "store unavailable" } };
+  const { wb } = await open({ ...moduleRoutes({ files: FILES }), ...Object.fromEntries(Object.entries(two).filter(([k]) => k !== LIST)) });
+  await assert.rejects(wb.open("m2"), /store unavailable/);
+  assert.equal(wb.container.id, "m");
+  assert.equal(wb.select.value, "m");
+  assert.deepEqual(wb.files.map((f) => f.path), ["module.ts", "types/loan.ts"]);
+  assert.equal(wb.editor.value, FILES[0].text);
+});
+
+test("a module switch that fails keeps the picker on the module still open", { skip }, async () => {
+  const { wb } = await open(moduleRoutes({ files: FILES }));
+  wb.select.value = "gone";
+  await assert.rejects(wb.open("gone"));
+  assert.equal(wb.select.value, "m");
+  assert.equal(wb.container.id, "m");
+  // a new file still goes to the module that is open
+  assert.equal(wb.files.length, 2);
 });

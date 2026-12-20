@@ -5,6 +5,23 @@ not follow the kernel's. Each version names the kernel it is built for; see
 [docs/decisions/0010](docs/decisions/0010-module-versions-count-on-their-own.md) and
 [docs/developer/build-and-test.md](docs/developer/build-and-test.md#kernel-version).
 
+## 0.4.0-pre.2 — 2026-12-20
+
+Built for kernel 0.12.6, like `0.4.0-pre.1`. **Pre-release, not for production.**
+
+- **Saving goes through the kernel's upload:** the workbench uploads each changed or new file
+  (`POST /v1/upload-tokens`, one upload per file) and attaches the pickup tickets with the
+  `content` operation of one order, instead of sending the text inline. Files larger than 1 MiB
+  are saved like any other; the message for `content.inline_too_large` is gone. Tickets of a save
+  that failed are released. `i3cm studio load` is a command of the kernel and keeps its limit
+  until the kernel changes it.
+- **Opening a module is all or nothing:** the module, its files and their contents are read before
+  anything is shown. A failed switch leaves the module open before, its files and the picker as
+  they were, so a new file can no longer land in a module the picker does not show.
+- **A content that cannot be read is no longer shown as an empty file** (saving it would have
+  overwritten the real text): opening the module fails with the error instead. Only a file
+  without content yet (`content.none`) opens empty.
+
 ## 0.4.0-pre.1 — 2026-12-16
 
 Built for kernel 0.12.6: the CI checks the module world, the declarations (`typecat`) and the

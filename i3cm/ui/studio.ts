@@ -27,8 +27,10 @@ const BATCH = 20;
 /** How often a check answered `check.busy` is tried again, and after how many milliseconds. */
 export const BUSY_RETRIES = 3;
 export const BUSY_DELAY = 2000;
+/** Uploads sent at the same time (the server allows 8 running uploads per upload token). */
+const UPLOADS = 4;
 /** Errors of an order that leave everything unchanged and name a file. */
-const FILE_ERRORS = ["lock.held", "object.frozen", "content.inline_too_large"];
+const FILE_ERRORS = ["lock.held", "object.frozen"];
 
 const STYLE_ID = "studio-workbench-style";
 const STYLE = `
@@ -94,7 +96,6 @@ const EN: Record<string, string> = {
   "studio-wb-file-error": "{ $path }: { $message }; nothing was changed.",
   "studio-wb-lock-held": "locked by someone else (lock.held)",
   "studio-wb-frozen": "frozen (object.frozen)",
-  "studio-wb-too-large": "larger than the server takes inline, 1 MiB (content.inline_too_large)",
   "studio-wb-group-types": "Types",
   "studio-wb-group-aspects": "Aspects",
   "studio-wb-group-profiles": "Profiles",
@@ -243,6 +244,41 @@ export class StudioWorkbench extends I3cmElement {
     return this.json("/v1/orders", { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey() }, body: JSON.stringify({ ops }) });
   }
 
+  /**
+   * Upload texts through the server's upload (one upload token for all of them); each is answered
+   * with a pickup ticket that a `content` operation of an order attaches. Size is no reason for a
+   * refusal here: only the admin's limit of uploads applies.
+   */
+  async upload(texts: string[]): Promise<string[]> {
+    if (!texts.length) return [];
+    const t = await this.json<{ token: string; url: string }>("/v1/upload-tokens", { method: "POST" });
+    // the answer names the address of the tenant's uploads; the request goes through api() all the same
+    const tenant = t.url.split("/").pop() ?? "";
+    const one = async (text: string): Promise<string> => (await this.json<{ ticket: string }>(
+      `/upload/${encodeURIComponent(tenant)}?single=1&mediaType=text%2Fplain`,
+      { method: "POST", headers: { Authorization: `Upload ${t.token}` }, body: new Blob([text], { type: "text/plain" }) })).ticket;
+    const tickets: string[] = [];
+    for (let i = 0; i < texts.length; i += UPLOADS) {
+      // every upload of a batch ends before the next starts: a ticket that arrives after another upload failed is given up too
+      const done = await Promise.allSettled(texts.slice(i, i + UPLOADS).map(one));
+      for (const d of done) if (d.status === "fulfilled") tickets.push(d.value);
+      const failed = done.find((d): d is PromiseRejectedResult => d.status === "rejected");
+      if (failed) { this.release(tickets); throw failed.reason; }
+    }
+    return tickets;
+  }
+
+  /** Give up tickets no order attached (a failed order), so they stop counting against the limits. */
+  release(tickets: string[]): void {
+    for (const ticket of tickets)
+      void this.api("/v1/tickets/release", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ticket }) }).catch(() => {});
+  }
+
+  /** One order with content from tickets; the tickets are given up if the order fails. */
+  async orderWith(tickets: string[], ops: Array<Record<string, unknown> | ContentOp>): Promise<{ created?: Record<string, string> }> {
+    try { return await this.order(ops); } catch (e) { this.release(tickets); throw e; }
+  }
+
   async start(): Promise<void> {
     try {
       const list = await this.all(`/v1/types/${encodeURIComponent(NAMES.container)}/objects`,
@@ -256,30 +292,49 @@ export class StudioWorkbench extends I3cmElement {
   /** Attribute value of a type part from `GET /v1/objects/{id}`. */
   attr(obj: ObjectDetail, type: string, name: string): unknown { return obj.parts?.find((p) => p.type === type)?.attributes?.[name]; }
 
+  /**
+   * Open a module. Everything is read first and only then shown, so a failure (also of one file's
+   * content) leaves the module open before, its files and the picker as they were.
+   */
   async open(id: string, force = false): Promise<void> {
     if (!force && this.dirtyFiles().length && !this.confirmed(this.tx("studio-wb-discard"))) { if (this.container) this.select.value = this.container.id; return; }
     this.state.textContent = this.tx("studio-wb-loading");
-    const obj = await this.json<ObjectDetail>(`/v1/objects/${id}`);
-    // new files go to the first room of the module the caller may read; `room` is kept by the kernel for older readers
-    const room = obj.rooms ? (obj.rooms[0] ?? null) : (obj.room ?? null);
-    this.container = { id, name: String(this.attr(obj, NAMES.container, NAMES.nameAttr) ?? ""), room };
-    this.diagram.setAttribute("storage-key", `studio-wb:${this.container.name}`);
+    let container: Container, files: WbFile[];
+    try {
+      const obj = await this.json<ObjectDetail>(`/v1/objects/${id}`);
+      // new files go to the first room of the module the caller may read; `room` is kept by the kernel for older readers
+      const room = obj.rooms ? (obj.rooms[0] ?? null) : (obj.room ?? null);
+      container = { id, name: String(this.attr(obj, NAMES.container, NAMES.nameAttr) ?? ""), room };
+      const ends = await this.all(`/v1/objects/${id}/ends/${encodeURIComponent(NAMES.fileEnd)}`, (_, pages) => `offset=${pages * PAGE}`, { byOffset: true });
+      const load = async (s: Summary): Promise<WbFile> => {
+        const [o, text] = await Promise.all([this.json<ObjectDetail>(`/v1/objects/${s.id}`), this.content(s.id)]);
+        const path = this.attr(o, NAMES.file, NAMES.pathAttr);
+        return { id: s.id, path: typeof path === "string" && path ? path : (s.displayName ?? s.id), text, saved: text };
+      };
+      files = [];
+      for (let i = 0; i < ends.length; i += BATCH) files.push(...await Promise.all(ends.slice(i, i + BATCH).map(load)));
+    } catch (e) {
+      // the picker shows the module still open
+      if (this.container) this.select.value = this.container.id;
+      throw e;
+    }
+    this.current = null;
+    this.container = container;
+    this.select.value = id;
+    this.diagram.setAttribute("storage-key", `studio-wb:${container.name}`);
     (this.diagram as BaseDiagram & { restore?: () => void }).restore?.();
-    const ends = await this.all(`/v1/objects/${id}/ends/${encodeURIComponent(NAMES.fileEnd)}`, (_, pages) => `offset=${pages * PAGE}`, { byOffset: true });
-    const load = async (s: Summary): Promise<WbFile> => {
-      const [o, text] = await Promise.all([
-        this.json<ObjectDetail>(`/v1/objects/${s.id}`),
-        this.api(`/v1/objects/${s.id}/content`).then((r) => r.text()).catch(() => ""),
-      ]);
-      const path = this.attr(o, NAMES.file, NAMES.pathAttr);
-      return { id: s.id, path: typeof path === "string" && path ? path : (s.displayName ?? s.id), text, saved: text };
-    };
-    this.files = [];
-    for (let i = 0; i < ends.length; i += BATCH) this.files.push(...await Promise.all(ends.slice(i, i + BATCH).map(load)));
-    this.files.sort((x, y) => x.path.localeCompare(y.path));
+    this.files = files.sort((x, y) => x.path.localeCompare(y.path));
     this.edit(this.files.find((f) => f.path === "module.ts") ?? this.files[0] ?? null);
     this.state.textContent = "";
     await this.check();
+  }
+
+  /** The text of a file: empty only when it has no content yet (`content.none`); any other error is thrown, never shown as an empty file. */
+  async content(id: string): Promise<string> {
+    try { return await (await this.api(`/v1/objects/${id}/content`)).text(); } catch (e) {
+      if (e instanceof ApiError && e.error_id === "content.none") return "";
+      throw e;
+    }
   }
 
   dirtyFiles(): WbFile[] { this.capture(); return this.files.filter((f) => f.text !== f.saved); }
@@ -456,21 +511,22 @@ export class StudioWorkbench extends I3cmElement {
       const ids = Object.values(e.params ?? {}).filter((v): v is string => typeof v === "string");
       const named = files.filter((f) => ids.includes(f.id));
       const paths = (named.length ? named : files).map((f) => f.path).join(", ");
-      const keys: Record<string, string> = { "lock.held": "studio-wb-lock-held", "object.frozen": "studio-wb-frozen", "content.inline_too_large": "studio-wb-too-large" };
+      const keys: Record<string, string> = { "lock.held": "studio-wb-lock-held", "object.frozen": "studio-wb-frozen" };
       const key = keys[e.error_id] ?? "";
       return this.tx("studio-wb-file-error", { path: paths, message: this.tx(key) });
     }
     return message(e);
   }
 
-  /** Save all changed files in one order (content operations): all or nothing. */
+  /** Save all changed files: upload each, then one order (content operations): all or nothing. */
   async save(): Promise<void> {
     this.capture();
     const dirty = this.files.filter((f) => f.text !== f.saved);
     if (!dirty.length) { this.state.textContent = this.tx("studio-wb-nothing-to-save"); return; }
     this.state.textContent = this.tx("studio-wb-saving");
     try {
-      await this.order(dirty.map((f) => contentOp(f.id, f.path, f.text)));
+      const tickets = await this.upload(dirty.map((f) => f.text));
+      await this.orderWith(tickets, dirty.map((f, i) => contentOp(f.id, f.path, tickets[i])));
       for (const f of dirty) f.saved = f.text;
       this.state.textContent = this.tx("studio-wb-saved", { count: dirty.length });
       this.editor.markSaved();
@@ -519,10 +575,11 @@ export class StudioWorkbench extends I3cmElement {
   async createFile(path: string, text: string): Promise<void> {
     if (!this.container) return;
     if (!this.container.room) { this.state.textContent = this.tx("studio-wb-module-no-room"); return; }
-    const r = await this.order([
+    const [ticket] = await this.upload([text]);
+    const r = await this.orderWith([ticket], [
       { op: "create", ref: "f", room: this.container.room, types: { [NAMES.file]: { [NAMES.pathAttr]: path } } },
       { op: "link", reference: NAMES.reference, from: "f", to: this.container.id },
-      contentOp("f", path, text)]);
+      contentOp("f", path, ticket)]);
     const id = r.created?.f;
     if (!id) throw new Error("the order created no file");
     const f: WbFile = { id, path, text, saved: text };
