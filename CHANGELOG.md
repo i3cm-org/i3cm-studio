@@ -10,8 +10,9 @@ not follow the kernel's. Each version names the kernel it is built for; see
 Built for kernel 0.12.6, like `0.4.0-pre.2`. **Pre-release, not for production.**
 
 - **The workbench cleans up when it is removed from the page:** the delayed check, the retry of a
-  busy check and a check still under way no longer act on a removed workbench, and leaving the
-  page no longer asks about its unsaved changes. Put back, it keeps its state and checks again.
+  busy check and a check still under way or started late (by a module still opening) no longer
+  act on a removed workbench, and it no longer leaves its page-leave hook behind. Put back, it
+  keeps its state, hooks in again and checks again.
 - **New module:** with unsaved changes the workbench asks whether to discard them before it asks
   for the name. A server that confirms an order without naming the new object gets a translated
   message instead of an English one.

@@ -403,6 +403,8 @@ export class StudioWorkbench extends I3cmElement {
    * `busyDelay` up to `BUSY_RETRIES` times; then the hint stays until the next change checks again.
    */
   async check(attempt = 0): Promise<void> {
+    // removed from the page (e.g. while a module was still opening): putting it back checks again
+    if (!this.isConnected) return;
     const seq = ++this.#seq;
     this.capture();
     let result: CheckAnswer | null = null;

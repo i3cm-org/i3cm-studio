@@ -320,6 +320,8 @@ test("removed from the document, the workbench drops its pending check, its retr
     wb.isConnected = false;
     wb.disconnectedCallback();
     assert.ok(!hooked.has("beforeunload"));
+    await wb.check();
+    assert.equal(n, 2, "a removed workbench sends no check");
     await wait(600);
     assert.equal(n, 2, "neither the waiting retry nor the debounced check ran");
     document.connect(wb);
