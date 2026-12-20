@@ -185,6 +185,11 @@ Known limits:
   the order, limited to 1 MiB per file; the kernel refuses a larger file with
   `content.inline_too_large` and the order fails as a whole, so nothing is changed. The workbench
   no longer has this limit: it saves through the upload.
+- The upload goes through the frame's `api()`, which treats every 401 as the end of the session.
+  An upload refused with 401 for its own reasons (an account deactivated or a tenant purged within
+  the hour of the upload token) therefore signs the person out instead of naming the upload error.
+  Releasing the tickets of a failed save is best effort: a ticket whose release fails counts
+  against the upload limits until it expires after a day.
 
 **Files that also lie in the root room.** On kernel 0.12.0 a guardian's `load` filed each new file
 in the root room as well as in `studio`. The second placement grants nothing (no profile of the
