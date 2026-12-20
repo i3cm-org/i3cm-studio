@@ -55,6 +55,7 @@ studio-wb-saving = Wird gespeichert …
 studio-wb-saved = { $count } Datei(en) gespeichert.
 studio-wb-save-failed = Speichern fehlgeschlagen, nichts gespeichert: { $message }
 studio-wb-ask-module = Name des Moduls (wie in module.ts):
+studio-wb-created-nothing = Der Server hat den Auftrag bestätigt, aber kein neues Objekt genannt.
 studio-wb-bad-module-name = { $name }: Ein Modulname beginnt mit einem Buchstaben, dann Buchstaben, Ziffern, _ und -, höchstens 64 Zeichen
 studio-wb-no-room = Der Raum { $room } ist hier nicht lesbar: Nichts wurde angelegt. Fragen Sie nach einem Profil des Studios.
 studio-wb-module-no-room = Das Modul nennt keinen Raum, den Sie lesen dürfen: Darin wurde keine Datei angelegt.

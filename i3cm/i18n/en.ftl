@@ -55,6 +55,7 @@ studio-wb-saving = Saving…
 studio-wb-saved = Saved { $count } file(s).
 studio-wb-save-failed = Save failed, nothing saved: { $message }
 studio-wb-ask-module = Name of the module (as in module.ts):
+studio-wb-created-nothing = The server confirmed the order but named no new object.
 studio-wb-bad-module-name = { $name }: a module name starts with a letter, then letters, digits, _ and -, at most 64 characters
 studio-wb-no-room = The room { $room } is not readable here: nothing was created. Ask for a profile of the studio.
 studio-wb-module-no-room = The module names no room you may read: no file was created in it.

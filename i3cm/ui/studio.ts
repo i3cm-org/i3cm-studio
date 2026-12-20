@@ -86,6 +86,7 @@ const EN: Record<string, string> = {
   "studio-wb-saved": "Saved { $count } file(s).",
   "studio-wb-save-failed": "Save failed, nothing saved: { $message }",
   "studio-wb-ask-module": "Name of the module (as in module.ts):",
+  "studio-wb-created-nothing": "The server confirmed the order but named no new object.",
   "studio-wb-bad-module-name": "{ $name }: a module name starts with a letter, then letters, digits, _ and -, at most 64 characters",
   "studio-wb-no-room": "The room { $room } is not readable here: nothing was created. Ask for a profile of the studio.",
   "studio-wb-module-no-room": "The module names no room you may read: no file was created in it.",
@@ -146,7 +147,12 @@ export class StudioWorkbench extends I3cmElement {
   installed: Record<string, Source[]> = {};
   #seq = 0;
   #timer: ReturnType<typeof setTimeout> | undefined;
+  #retry: ReturnType<typeof setTimeout> | undefined;
   #built = false;
+  /** Asks before the page is left with unsaved changes; hooked while the workbench is in the document. */
+  #leave = (ev: Event): void => {
+    if (this.isConnected && this.dirtyFiles().length) { ev.preventDefault(); (ev as BeforeUnloadEvent).returnValue = ""; }
+  };
 
   select!: HTMLSelectElement;
   fileSelect!: HTMLSelectElement;
@@ -168,6 +174,24 @@ export class StudioWorkbench extends I3cmElement {
   /** Questions to the user (the tests answer them). */
   ask(message: string, value = ""): string | null { return globalThis.prompt?.(message, value) ?? null; }
   confirmed(message: string): boolean { return globalThis.confirm?.(message) ?? false; }
+
+  connectedCallback(): void {
+    // the frame's element schedules update() here; its typings leave the hook out
+    (I3cmElement.prototype as I3cmElement & { connectedCallback(): void }).connectedCallback.call(this);
+    if (typeof window !== "undefined") window.addEventListener("beforeunload", this.#leave);
+    // back in the document: the check that removing it dropped runs again
+    if (this.#built && this.container) void this.check();
+  }
+
+  /** Removed from the document: no timer, retry or pending check acts on it any more, and leaving
+   *  the page no longer asks for it. Its state stays, for when it is put back. */
+  disconnectedCallback(): void {
+    clearTimeout(this.#timer);
+    clearTimeout(this.#retry);
+    this.#timer = this.#retry = undefined;
+    this.#seq++;
+    if (typeof window !== "undefined") window.removeEventListener("beforeunload", this.#leave);
+  }
 
   update(): void {
     if (this.#built) return;
@@ -213,8 +237,6 @@ export class StudioWorkbench extends I3cmElement {
     this.editor.addEventListener("save", () => void this.save());
     this.issues.addEventListener("reveal", (ev) => this.reveal((ev as CustomEvent<Issue>).detail));
     this.diagram.addEventListener("open-type", (ev) => void this.goTo("type", (ev as CustomEvent<{ name: string }>).detail.name));
-    if (typeof window !== "undefined")
-      window.addEventListener("beforeunload", (ev) => { if (this.isConnected && this.dirtyFiles().length) { ev.preventDefault(); ev.returnValue = ""; } });
   }
 
   async json<T = unknown>(path: string, init?: RequestInit): Promise<T> { return (await this.api(path, init)).json() as Promise<T>; }
@@ -403,7 +425,8 @@ export class StudioWorkbench extends I3cmElement {
       this.hint.textContent = this.tx("studio-wb-check-busy");
       // the last issues stay: setting them again ends the "Checking…" note
       this.issues.issues = this.issues.issues ?? [];
-      if (attempt < BUSY_RETRIES) setTimeout(() => { if (seq === this.#seq) void this.check(attempt + 1); }, this.busyDelay);
+      clearTimeout(this.#retry);
+      if (attempt < BUSY_RETRIES) this.#retry = setTimeout(() => { if (seq === this.#seq) void this.check(attempt + 1); }, this.busyDelay);
       this.markers();
       return;
     }
@@ -538,11 +561,11 @@ export class StudioWorkbench extends I3cmElement {
   }
 
   async newModule(): Promise<void> {
+    // unsaved changes: ask first, before the name and before anything is created
+    if (this.dirtyFiles().length && !this.confirmed(this.tx("studio-wb-discard"))) return;
     const name = this.ask(this.tx("studio-wb-ask-module"));
     if (!name) return;
     if (!moduleNameOk(name)) { this.state.textContent = this.tx("studio-wb-bad-module-name", { name }); return; }
-    // unsaved changes: ask before anything is created, so module.ts never lands in the old module
-    if (this.dirtyFiles().length && !this.confirmed(this.tx("studio-wb-discard"))) return;
     try {
       const rooms = await this.json<Record<string, string>>("/v1/rooms");
       const room = rooms[NAMES.room];
@@ -550,11 +573,12 @@ export class StudioWorkbench extends I3cmElement {
       if (!room) { this.state.textContent = this.tx("studio-wb-no-room", { room: NAMES.room }); return; }
       const r = await this.order([{ op: "create", ref: "m", room, types: { [NAMES.container]: { [NAMES.nameAttr]: name } } }]);
       const id = r.created?.m;
-      if (!id) throw new Error("the order created no module");
+      if (!id) throw new Error(this.tx("studio-wb-created-nothing"));
+      // the module exists from here on, so it stays in the picker even if opening it fails
       this.select.append(el("option", { value: id }, name));
       this.select.value = id;
+      // opening either shows the new module or throws, so module.ts lands only in it
       await this.open(id, true);
-      if (this.container?.id !== id) return;
       await this.createFile("module.ts", moduleTs(name));
     } catch (e) { this.state.textContent = message(e); }
   }
@@ -581,7 +605,7 @@ export class StudioWorkbench extends I3cmElement {
       { op: "link", reference: NAMES.reference, from: "f", to: this.container.id },
       contentOp("f", path, ticket)]);
     const id = r.created?.f;
-    if (!id) throw new Error("the order created no file");
+    if (!id) throw new Error(this.tx("studio-wb-created-nothing"));
     const f: WbFile = { id, path, text, saved: text };
     this.files.push(f);
     this.files.sort((x, y) => x.path.localeCompare(y.path));
