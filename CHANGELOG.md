@@ -5,6 +5,18 @@ not follow the kernel's. Each version names the kernel it is built for; see
 [docs/decisions/0010](docs/decisions/0010-module-versions-count-on-their-own.md) and
 [docs/developer/build-and-test.md](docs/developer/build-and-test.md#kernel-version).
 
+## 0.4.0-pre.3 — 2026-12-20
+
+Built for kernel 0.12.6, like `0.4.0-pre.2`. **Pre-release, not for production.**
+
+- **The workbench cleans up when it is removed from the page:** the delayed check, the retry of a
+  busy check and a check still under way or started late (by a module still opening) no longer
+  act on a removed workbench, and it no longer leaves its page-leave hook behind. Put back, it
+  keeps its state, hooks in again and checks again.
+- **New module:** with unsaved changes the workbench asks whether to discard them before it asks
+  for the name. A server that confirms an order without naming the new object gets a translated
+  message instead of an English one.
+
 ## 0.4.0-pre.2 — 2026-12-20
 
 Built for kernel 0.12.6, like `0.4.0-pre.1`. **Pre-release, not for production.**

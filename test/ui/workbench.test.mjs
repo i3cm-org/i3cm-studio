@@ -177,14 +177,30 @@ test("a new module gets a checked name, the room studio and a first module.ts", 
 });
 
 test("with unsaved changes a new module is created only after the user agrees to discard them", { skip }, async () => {
-  const { wb, api } = await open({ ...moduleRoutes({ files: FILES }), "GET /v1/rooms": { body: { root: "r-root", studio: "r-studio" } } });
+  const routes = {
+    ...moduleRoutes({ files: FILES }),
+    ...uploadRoutes(),
+    "GET /v1/rooms": { body: { root: "r-root", studio: "r-studio" } },
+    "POST /v1/orders": ({ body }) => ({ body: { created: body.ops[0].ref === "m" ? { m: "m2" } : { f: "f9" } } }),
+    ...Object.fromEntries(Object.entries(moduleRoutes({ id: "m2", name: "loans", files: [] })).filter(([k]) => k !== LIST)),
+  };
+  const { wb, api } = await open(routes);
   wb.editor.value = "changed";
   assert.equal(wb.dirtyFiles().length, 1);
-  wb.ask = () => "loans";
+  let asked = 0;
+  wb.ask = () => { asked++; return "loans"; };
   wb.confirmed = () => false;
   await wb.newModule();
   assert.equal(orders(api).length, 0);
+  assert.equal(asked, 0, "the name is asked only after the user agreed to discard");
   assert.equal(wb.container.id, "m");
+  wb.confirmed = () => true;
+  await wb.newModule();
+  for (let i = 0; i < 5; i++) await settle();
+  assert.equal(asked, 1);
+  assert.equal(orders(api)[0].body.ops[0].types["studio:ModuleSource"].name, "loans");
+  assert.equal(wb.container.id, "m2");
+  assert.equal(wb.dirtyFiles().length, 0);
 });
 
 test("without the room studio no module is created", { skip }, async () => {
@@ -286,6 +302,34 @@ test("a change during the retries starts over and drops the waiting retry", { sk
   assert.equal(wb.hint.textContent, "");
   await wait(80);
   assert.equal(n, 3, "the retry of the older check did not run");
+});
+
+test("removed from the document, the workbench drops its pending check, its retry and its page-leave question", { skip }, async () => {
+  const hooked = new Set();
+  globalThis.window = { addEventListener: (k) => hooked.add(k), removeEventListener: (k) => hooked.delete(k) };
+  try {
+    let n = 0;
+    const check = () => (++n === 2 ? { status: 429, body: { error_id: "check.busy", params: {} } } : { body: { catalog: CATALOG, issues: [], positions: {} } });
+    const { wb } = await open(moduleRoutes({ files: FILES }), { check });
+    assert.ok(hooked.has("beforeunload"));
+    wb.busyDelay = 30;
+    await wb.check();
+    assert.match(wb.hint.textContent, /busy/);
+    wb.editor.value = "changed";
+    wb.bufferChanged();
+    wb.isConnected = false;
+    wb.disconnectedCallback();
+    assert.ok(!hooked.has("beforeunload"));
+    await wb.check();
+    assert.equal(n, 2, "a removed workbench sends no check");
+    await wait(600);
+    assert.equal(n, 2, "neither the waiting retry nor the debounced check ran");
+    document.connect(wb);
+    for (let i = 0; i < 5; i++) await settle();
+    assert.ok(hooked.has("beforeunload"));
+    assert.equal(n, 3, "put back, it checks again");
+    assert.equal(wb.dirtyFiles().length, 1, "its unsaved state stays");
+  } finally { delete globalThis.window; }
 });
 
 for (const status of [404, 405]) {
