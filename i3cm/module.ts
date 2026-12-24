@@ -23,7 +23,7 @@ export const carriers: CarrierDef[] = [ { name: "system", profiles: ["checker"] 
 
 /** The workbench, for whoever holds a profile of the studio (`developer` includes `viewer`). */
 export const pages: PageDef[] = [
-  { name: "main", level: "work", title: "Studio", titleKey: "studio-page-main", requires: { profiles: ["studio:viewer"] } },
+  { name: "main", level: "work", title: "Studio", titleKey: "studio-page-main", icon: "studio.svg", requires: { profiles: ["studio:viewer"] } },
 ];
 
 /** Code in ops/: the path of a source file is a path inside i3cm/, and unique within its module. */

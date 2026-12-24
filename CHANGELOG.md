@@ -5,6 +5,12 @@ not follow the kernel's. Each version names the kernel it is built for; see
 [docs/decisions/0010](docs/decisions/0010-module-versions-count-on-their-own.md) and
 [docs/developer/build-and-test.md](docs/developer/build-and-test.md#kernel-version).
 
+## Unreleased
+
+- **Icon of the page:** the page `main` names an icon of its own, `studio.svg`, for its row in the
+  sidebar. From kernel 0.13.0-alpha.2 on `typecat` refuses a `work` page without one
+  (`page.no_icon`); the `typecat` of 0.13.0-alpha.1 does not know the field yet.
+
 ## 0.5.0-pre.1 — 2026-12-24
 
 Built for kernel 0.13.0-alpha.1; kernels before 0.13 refuse it (`minKernel` 0.13.0). For kernel 0.12

@@ -62,7 +62,8 @@ source of `0.3.1`, and the marker of `0.4.0-pre.1` does not undo that. See
 
 ## Icons
 
-`i3cm/ui/icons/` holds two icons, `module-source.svg` and `source-file.svg`: plain vector shapes
+`i3cm/ui/icons/` holds three icons, `module-source.svg` and `source-file.svg` for the two types and
+`studio.svg` for the page `main` (its row in the sidebar; `icon` in `i3cm/module.ts`): plain vector shapes
 drawn only in `currentColor`, so the frame gives them the color of the text. The aspect
 `studio:sources` names them for its two types (`icons`, below), and `@iconWeight` orders the icons
 of an object, highest first: a module (100) before a file (50). The kernel's `typecat` checks the
