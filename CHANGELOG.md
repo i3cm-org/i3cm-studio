@@ -5,6 +5,14 @@ not follow the kernel's. Each version names the kernel it is built for; see
 [docs/decisions/0010](docs/decisions/0010-module-versions-count-on-their-own.md) and
 [docs/developer/build-and-test.md](docs/developer/build-and-test.md#kernel-version).
 
+## 0.4.0-pre.4 — 2026-12-24
+
+Built for kernel 0.12.6, like `0.4.0-pre.3`. **Pre-release, not for production.**
+
+- **New file in a locked module:** when the kernel refuses a new file because its module is locked
+  (`lock.held`), the workbench names the module and says that nothing was changed, in the user's
+  language, instead of showing only the kernel's text.
+
 ## 0.4.0-pre.3 — 2026-12-20
 
 Built for kernel 0.12.6, like `0.4.0-pre.2`. **Pre-release, not for production.**

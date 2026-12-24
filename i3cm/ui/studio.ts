@@ -530,12 +530,16 @@ export class StudioWorkbench extends I3cmElement {
     if (place.line) this.editor.reveal(place.line, place.column || 1);
   }
 
-  /** The message of an order's error; for a lock, a frozen object or a file too large, with the file's path. */
+  /** The message of an order's error; for a lock or a frozen object, with the paths of the files the
+   *  server names (all of `files` if it names none), or with the module if that is what it names. */
   fileError(e: unknown, files: WbFile[]): string {
     if (e instanceof ApiError && e.error_id && FILE_ERRORS.includes(e.error_id)) {
       const ids = Object.values(e.params ?? {}).filter((v): v is string => typeof v === "string");
       const named = files.filter((f) => ids.includes(f.id));
-      const paths = (named.length ? named : files).map((f) => f.path).join(", ");
+      // linking a new file to its module locks the module too: then the module is what is named
+      const whole = !named.length && this.container != null && ids.includes(this.container.id);
+      const paths = whole ? `${this.tx("studio-wb-module")} ${this.container?.name}` : (named.length ? named : files).map((f) => f.path).join(", ");
+      if (!paths) return message(e);
       const keys: Record<string, string> = { "lock.held": "studio-wb-lock-held", "object.frozen": "studio-wb-frozen" };
       const key = keys[e.error_id] ?? "";
       return this.tx("studio-wb-file-error", { path: paths, message: this.tx(key) });
@@ -593,7 +597,7 @@ export class StudioWorkbench extends I3cmElement {
     // the same rule as the server and i3cm studio: relative, no "..", no hidden or empty parts
     if (!pathOk(path)) { this.state.textContent = this.tx("studio-wb-bad-path", { path }); return; }
     if (this.files.some((f) => f.path === path)) { this.state.textContent = this.tx("studio-wb-exists", { path }); return; }
-    try { await this.createFile(path, ""); } catch (e) { this.state.textContent = message(e); }
+    try { await this.createFile(path, ""); } catch (e) { this.state.textContent = this.fileError(e, []); }
   }
 
   /** Create a file in the module's room, link it to the module and fill it, in one order. Without a
