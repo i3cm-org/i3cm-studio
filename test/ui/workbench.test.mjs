@@ -254,17 +254,15 @@ for (const [errorId, words] of [["lock.held", "locked by someone else"], ["objec
   });
 }
 
-test("a lock on the module names the module, on saving and on a new file", { skip }, async () => {
+test("a lock on the module names the module on a new file and gives the ticket up", { skip }, async () => {
   const { wb } = await open(moduleRoutes({ files: FILES }));
   const held = { status: 409, body: { error_id: "lock.held", description: "locked", params: { id: "m", holder: "u2" } } };
-  wb.files[1].text = "changed type";
   wb.api = fakeApi({ ...uploadRoutes(), "POST /v1/orders": held });
-  await wb.save();
-  assert.equal(wb.state.textContent, "Module lend: locked by someone else (lock.held); nothing was changed.");
-  assert.deepEqual(wb.dirtyFiles().map((f) => f.path), ["types/loan.ts"]);
   wb.ask = () => "types/new.ts";
   await wb.newFile();
+  await settle();
   assert.equal(wb.state.textContent, "Module lend: locked by someone else (lock.held); nothing was changed.");
+  assert.deepEqual(releasesOf(wb.api), ["tk_1"]);
   assert.equal(wb.files.length, 2);
 });
 

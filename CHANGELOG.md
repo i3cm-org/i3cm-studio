@@ -9,11 +9,9 @@ not follow the kernel's. Each version names the kernel it is built for; see
 
 Built for kernel 0.12.6, like `0.4.0-pre.3`. **Pre-release, not for production.**
 
-- **Modules and files are in the full-text search:** the name of a module and the path of a source
-  file are marked `@searchable`; a module found by its name ranks before files found by their path.
-- **A locked module is named as such:** when the kernel refuses an order because the module itself
-  is locked, the workbench says so instead of naming every changed file (on saving) or showing only
-  the kernel's text (on a new file).
+- **New file in a locked module:** when the kernel refuses a new file because its module is locked
+  (`lock.held`), the workbench names the module and says that nothing was changed, in the user's
+  language, instead of showing only the kernel's text.
 
 ## 0.4.0-pre.3 — 2026-12-20
 

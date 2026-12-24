@@ -536,7 +536,7 @@ export class StudioWorkbench extends I3cmElement {
     if (e instanceof ApiError && e.error_id && FILE_ERRORS.includes(e.error_id)) {
       const ids = Object.values(e.params ?? {}).filter((v): v is string => typeof v === "string");
       const named = files.filter((f) => ids.includes(f.id));
-      // an order that writes a file can need its module too: then the module is what is locked
+      // linking a new file to its module locks the module too: then the module is what is named
       const whole = !named.length && this.container != null && ids.includes(this.container.id);
       const paths = whole ? `${this.tx("studio-wb-module")} ${this.container?.name}` : (named.length ? named : files).map((f) => f.path).join(", ");
       if (!paths) return message(e);
