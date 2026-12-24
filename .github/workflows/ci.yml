@@ -22,8 +22,7 @@ jobs:
       tag-runner: github                 # tag builds on GitHub-hosted runners
       rust-toolchain: stable
       typecat: true
-      # the kernel this module is built and tested against: a state on the way to 0.13.0
-      kernel-ref: 77c10077ccd1ea079cff033028cdcd8cc28d5037
+      kernel-ref: v0.13.0-alpha.1       # the kernel version this module is built and tested against
       # structure of the repository, the catalog part built with the kernel's typecat, and the
       # browser code against the kernel's frame (its ui/ directory, its components and test DOM)
       lint-command: >-

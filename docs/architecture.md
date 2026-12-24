@@ -110,7 +110,7 @@ studio leaves the kernel repository and comes back into the kernel image as a pa
    kernel keeps the general building blocks (editor, diagram, issue list, a source check for
    development tenants that is not tied to the studio's types).
 2. Done with `0.4.0-pre.1`: the studio is active by itself only in development tenants, and never
-   in other tenants. Kernel 0.12.6 does not bundle it yet; the package is installed by hand.
+   in other tenants. Kernel 0.13.0-alpha.1 does not bundle it yet; the package is installed by hand.
 3. The local tool `i3cm studio` stays part of the kernel's program for kernel 0.12.
 4. Any signed-in account of a development tenant may call the source check (from kernel 0.12.0
    on), and the kernel limits how many checks run at the same time (from kernel 0.12.2 on).

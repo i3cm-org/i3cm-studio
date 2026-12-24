@@ -80,9 +80,8 @@ the tenant administrator: assign them first, also to yourself, as above.
 
 - The page `main` of the studio ("Studio" in the header) with the workbench, declared for holders
   of `studio:viewer` or `studio:developer` (see [../developer/studio.md](../developer/studio.md)).
-  The server lists it only for them (`GET /v1/ui/pages`); the frame of kernel 0.12.6 does not read
-  that list yet and shows the button to every account of a development tenant, but the page shows
-  nothing such an account may not read.
+  The server lists it only for them (`GET /v1/ui/pages`), and the frame of kernel 0.13 offers only
+  what is listed.
 - The aspect `studio:sources` in the user interface and the mounted file system: modules under
   development with their files.
 

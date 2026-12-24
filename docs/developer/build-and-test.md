@@ -48,11 +48,11 @@ node $KERNEL/tools/typecat/typecat.mjs check $KERNEL/types --module . --server n
   (`v0.3.1` gives `0.3.1`). A release job on a GitHub-hosted runner signs the package with the
   organization's module signing key and publishes it with its signature file
   (`studio-<version>.tar.gz.sig`). From `0.3.1` on, every published package is signed.
-- **A pre-release tag** `v<major>.<minor>.<patch>-pre.<n>` (for example `v0.4.0-pre.1`) is packed
+- **A pre-release tag** `v<major>.<minor>.<patch>-pre.<n>` (for example `v0.5.0-pre.1`) is packed
   and signed the same way and published as a pre-release, which never becomes the latest release.
   Pre-releases let the next version be tried before it is released; they are not for production.
 - Before tagging, set the same version in `ops/Cargo.toml` and `ops/Cargo.lock`
-  (`version = "0.4.0-pre.1"` for `v0.4.0-pre.1`) and add the version with its kernel to
+  (`version = "0.5.0-pre.1"` for `v0.5.0-pre.1`) and add the version with its kernel to
   `CHANGELOG.md`; otherwise the run stops. `cargo metadata` in `ops/` (without `--locked`) writes the
   new version into `Cargo.lock` without building. Only commits on the default branch are released.
 - **Contents of the package:** `module.json` (the module's catalog part, with its icons),
@@ -71,7 +71,7 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
      --wasm ops/target/wasm32-wasip2/release/i3cm_studio.wasm --version X.Y.Z --out dist
 ```
 
-`X.Y.Z` is the package version, for example `0.4.0-pre.1`. Without a signing key the package is
+`X.Y.Z` is the package version, for example `0.5.0-pre.1`. Without a signing key the package is
 unsigned, and a key of your own is not trusted unless the instance is told so. Kernel 0.12.6
 installs such a package only on an instance with `I3CM_ALLOW_DEVELOPMENT` and
 `I3CM_ALLOW_UNSIGNED_PACKAGES`, with a warning; other instances refuse it (see the kernel's operator
@@ -93,15 +93,16 @@ kernel tag or commit in `kernel-ref`, never a branch.
 | `0.2.0` | `v0.8.3` (never released as a module package; the milestone was delivered inside the kernel's local tool) |
 | `0.3.0` | 0.11 (the kernel's default branch at the time, around `v0.11.1`) |
 | `0.3.1` | 0.12.0 (`kernel-ref: v0.12.0`) |
-| `0.4.0-pre.1` | 0.12.6 (`kernel-ref: v0.12.6`), pre-release; smallest kernel 0.12.6 |
+| `0.4.0-pre.1` to `0.4.0-pre.4` | 0.12.6 (`kernel-ref: v0.12.6`), pre-releases; smallest kernel 0.12.6 |
+| `0.5.0-pre.1` | 0.13.0-alpha.1 (`kernel-ref: v0.13.0-alpha.1`), pre-release; smallest kernel 0.13.0 |
 
 **Smallest kernel version.** From `0.4.0-pre.1` on the package also names the oldest kernel it runs
 on: `minKernel` in the `module` declaration of `i3cm/module.ts`, which `typecat` copies into the
 catalog part of the package. A kernel older than that refuses to install it. Raise it together with
 `kernel-ref` when the module starts to need something of a newer kernel, at the latest when a
-version is tagged against a newer kernel; `0.4.0-pre.1` names 0.12.6, the kernel it is built and
-tested against. A test checks that the catalog carries it.
+version is tagged against a newer kernel; `0.5.0-pre.1` names 0.13.0, the release
+of the pre-release it is built and tested against (`minKernel` takes no pre-release part). A test checks that the catalog carries it.
 
-The module code uses the module world `i3cm:module@0.6.6`. Kernel 0.12.6 keeps this world for
+The module code uses the module world `i3cm:module@0.6.6`. Kernel 0.13.0-alpha.1 keeps this world for
 modules built against it, in `wit/compat/module-0.6.6.wit`; `ops/wit/module.wit` is a copy of that
 file, and a test compares the two.

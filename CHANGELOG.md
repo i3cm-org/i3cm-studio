@@ -5,9 +5,10 @@ not follow the kernel's. Each version names the kernel it is built for; see
 [docs/decisions/0010](docs/decisions/0010-module-versions-count-on-their-own.md) and
 [docs/developer/build-and-test.md](docs/developer/build-and-test.md#kernel-version).
 
-## Unreleased
+## 0.5.0-pre.1 — 2026-12-24
 
-Needs kernel 0.13.0 (`minKernel`).
+Built for kernel 0.13.0-alpha.1; kernels before 0.13 refuse it (`minKernel` 0.13.0). For kernel 0.12
+use `0.4.0-pre.4`. **Pre-release, not for production.**
 
 - **Unique paths are checked once per transaction:** `checkUnique` is a transaction hook and gets
   all changed files at once, instead of running once per file when the order commits. It reads as the
