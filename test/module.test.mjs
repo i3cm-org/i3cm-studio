@@ -27,7 +27,7 @@ test("the module is studio, active by itself in development tenants only, for ke
 });
 
 test("the page main is declared for holders of a profile of the studio, with its title in both languages", () => {
-  assert.match(moduleTs, /\{ name: "main", level: "work", title: "Studio", titleKey: "studio-page-main", requires: \{ profiles: \["studio:viewer"\] \} \}/);
+  assert.match(moduleTs, /\{ name: "main", level: "work", title: "Studio", titleKey: "studio-page-main", icon: "studio\.svg", requires: \{ profiles: \["studio:viewer"\] \} \}/);
   assert.equal([...moduleTs.matchAll(/\bname: "(\w+)", level:/g)].length, 1, "one page");
   for (const lang of ["de", "en"]) assert.match(ftl[lang], /^studio-page-main = \S/m, lang);
   assert.match(ui, /<template data-page="studio" data-name="main" data-title="Studio" data-title-key="studio-page-main">/);
@@ -37,7 +37,6 @@ test("the module has a start color and three icons: one for the page, two given 
   assert.match(moduleTs, /export const color: ColorDef = \{ start: \d+ \};/);
   const icons = readdirSync(new URL("i3cm/ui/icons/", repo)).sort();
   assert.deepEqual(icons, ["module-source.svg", "source-file.svg", "studio.svg"]);
-  assert.match(moduleTs, /name: "main", level: "work"[^\n]* icon: "studio\.svg"/);
   assert.match(aspects, /icons: \{ "studio:ModuleSource": "module-source\.svg", "studio:SourceFile": "source-file\.svg" \}/);
   assert.match(types, /@iconWeight\(100\)\s+export class ModuleSource/);
   assert.match(types, /@iconWeight\(50\) @hasContent\(\)\s+export class SourceFile/);
