@@ -55,7 +55,8 @@ Once a release is listed in the module registry, `i3cm-server module install stu
 
 **Kernel version.** `0.5.0-pre.1` is built for kernel 0.13.0-alpha.1 and names 0.13.0 as its smallest
 kernel (`minKernel`; a pre-release of a kernel counts as its release). For kernel 0.12.6 and later
-0.12 versions there is `0.4.0-pre.4`. **Do not install it on an older kernel.** Kernels from 0.12.2 on refuse it
+0.12 versions there is `0.4.0-pre.4`. **Do not install a
+package on a kernel older than it names.** Kernels from 0.12.2 on refuse it
 (`module.kernel_too_old`) and leave it out at start if its files are there anyway; kernels before
 0.12.2 refuse it as well, because they read `mandatory` only as true or false, and do not start
 with its files in the modules directory. Before going back to an older kernel, remove the studio
