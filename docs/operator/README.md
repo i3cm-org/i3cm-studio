@@ -56,32 +56,32 @@ Once a release is listed in the module registry, `i3cm-server module install stu
 **Kernel version.** `0.5.0-pre.1` is built for kernel 0.13.0-alpha.1 and names 0.13.0 as its smallest
 kernel (`minKernel`; a pre-release of a kernel counts as its release). For kernel 0.12.6 and later
 0.12 versions there is `0.4.0-pre.4`. **Do not install a studio package on a kernel older than it
-names.** Kernels from 0.12.2 on refuse it
-(`module.kernel_too_old`) and leave it out at start if its files are there anyway; kernels before
-0.12.2 refuse it as well, because they read `mandatory` only as true or false, and do not start
-with its files in the modules directory. Before going back to an older kernel within 0.12, remove
-the studio from the modules directory. `0.3.1` is built for kernel 0.12.0 and names no smallest kernel
-([CHANGELOG.md](../../CHANGELOG.md) lists the kernel of every version).
+names.** Kernels from 0.12.2 on refuse it (`module.kernel_too_old`) and leave it out at start if its
+files are there anyway; kernels before 0.12.2 refuse it as well, because they read `mandatory` only
+as true or false, and do not start with its files in the modules directory. Before going back to an
+older kernel within 0.12, remove the studio from the modules directory. `0.3.1` is built for kernel
+0.12.0 and names no smallest kernel ([CHANGELOG.md](../../CHANGELOG.md) lists the kernel of every version).
 
 **`0.5.0-pre.1` is a pre-release, not for production.** It is published to try the studio on
 kernel 0.13.
 
 **Upgrading from `0.3.1`:** first the kernel to 0.12.6, then install `0.4.0-pre.4` over the
-studio. Attributes, profiles, hooks and the room are unchanged, and both types can no longer be frozen; existing modules, files and
-assignments stay as they are. After the next start the studio is active in every development
+studio. Attributes, profiles, hooks and the room are unchanged, and both types can no longer be
+frozen; existing modules, files and assignments stay as they are. After the next start the studio is active in every development
 tenant, also where it was never activated. **Upgrading from `0.3.0`** to `0.3.1` on kernel 0.12.0:
 install over it; there is nothing to migrate.
 
 **Upgrading from `0.4.0-pre.4` to `0.5.0-pre.1`:** take a backup first, database and modules
 volume together. Kernel 0.13.0-alpha.1 is a pre-release with no way back to 0.12 once it has started
-on a database: going back means restoring that backup. Read its upgrade notes. Then
-upgrade the kernel to 0.13.0-alpha.1 and install the package over the old one. There is nothing to
-migrate. The direct way from an older studio version was not tried.
+on a database: going back means restoring that backup. Read its upgrade notes.
+Then upgrade the kernel to 0.13.0-alpha.1 and install the package over the old one. There is nothing
+to migrate. The direct way from an older studio version was not tried.
 
 From `0.5.0-pre.1` on the studio has an account of its own, `studio:system`. The module sync after
 the next start creates it in every tenant where the studio is active, with the profile
 `studio:checker`: it reads sources from the root room down and writes nothing (what it cannot see is
-listed under [Operations and hooks](../developer/operations-and-hooks.md)). The kernel lists this right at the root room among the rights a module brings.
+listed under [Operations and hooks](../developer/operations-and-hooks.md)). The kernel lists this
+right at the root room among the rights a module brings.
 
 ## Source check
 

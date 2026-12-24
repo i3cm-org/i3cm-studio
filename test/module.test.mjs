@@ -245,7 +245,7 @@ test("the icons pass the kernel's icon check; an icon with a script is refused",
   assert.ok(bad.some((i) => i.error_id === "icon.element" && i.severity === "error"), JSON.stringify(bad));
 });
 
-test("a work page without its icon is refused", { skip: typecatSkip }, async () => {
+test("a work page without its icon, or without the file of it, is refused", { skip: typecatSkip }, async () => {
   const { buildCatalog } = await typecat("typecat.mjs");
   const dir = mkdtempSync(join(tmpdir(), "studio-icon-"));
   try {
@@ -255,6 +255,12 @@ test("a work page without its icon is refused", { skip: typecatSkip }, async () 
     const issues = [];
     buildCatalog(kernelTypes, { modules: [dir], issues });
     assert.ok(issues.some((i) => i.error_id === "page.no_icon"), issues.map((i) => i.error_id).join(", "));
+    // a name without its file
+    cpSync(fileURLToPath(new URL("i3cm/module.ts", repo)), ts);
+    rmSync(join(dir, "i3cm", "ui", "icons", "studio.svg"));
+    const missing = [];
+    buildCatalog(kernelTypes, { modules: [dir], issues: missing });
+    assert.ok(missing.some((i) => i.error_id === "icon.missing"), missing.map((i) => i.error_id).join(", "));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

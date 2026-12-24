@@ -53,7 +53,7 @@ no module yet is skipped; the check runs again when the file is linked to its mo
 the content alone does not run it.
 
 The hook does not read as the caller but as the module's carrier `studio:system`, whose profile
-`studio:checker` only reads sources, in every room. It therefore also finds a file the caller
+`studio:checker` only reads sources, from the root room down. It therefore also finds a file the caller
 cannot read. The error names only the changed file, not the other file and not the module, which
 the caller may not be allowed to read. A file the carrier cannot see (a hidden one, or one in a
 park room or a personal room) is not checked. Any other error while reading refuses the order.

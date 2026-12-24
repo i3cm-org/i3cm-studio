@@ -44,6 +44,6 @@ another name.
 - Locks still apply: a file locked by another holder cannot be written or deleted until the lock
   is released or expires.
 - A source frozen while `0.3.x` was installed stays frozen after an upgrade to a later version;
-  the marker does not thaw it. Such a module can only be saved to the repository and removed by an operator
-  (`purge-object` on the module, which takes its files along), then loaded again.
+  the marker does not thaw it. Such a module can only be saved to the repository and removed by an
+  operator (`purge-object` on the module, which takes its files along), then loaded again.
 - The marker is first published in the pre-release `0.4.0-pre.1`.

@@ -2,6 +2,6 @@
   <title>Studio</title>
   <path d="M3 4.75h18v14.5H3z"/>
   <path d="M3 8.75h18"/>
-  <path d="m10 11.5-2.5 2.5 2.5 2.5"/>
-  <path d="m14 11.5 2.5 2.5-2.5 2.5"/>
+  <path d="m10 11-3 3 3 3"/>
+  <path d="m14 11 3 3-3 3"/>
 </svg>

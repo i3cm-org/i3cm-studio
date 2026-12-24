@@ -8,8 +8,9 @@ not follow the kernel's. Each version names the kernel it is built for; see
 ## Unreleased
 
 - **Icon of the page:** the page `main` names an icon of its own, `studio.svg`, for its row in the
-  sidebar. From kernel 0.13.0-alpha.2 on `typecat` refuses a `work` page without one
-  (`page.no_icon`); the `typecat` of 0.13.0-alpha.1 does not know the field yet.
+  sidebar planned for kernel 0.13. After 0.13.0-alpha.1 the kernel's `typecat` refuses a `work` page
+  without one (`page.no_icon`); the one of 0.13.0-alpha.1 refuses the field itself
+  (`page.unknown_field`), so this state builds only against a later kernel.
 
 ## 0.5.0-pre.1 — 2026-12-24
 
