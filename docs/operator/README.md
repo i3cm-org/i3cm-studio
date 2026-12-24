@@ -70,6 +70,11 @@ assignments stay as they are. After the next start the studio is active in every
 tenant, also where it was never activated. **Upgrading from `0.3.0`** to `0.3.1` on kernel 0.12.0:
 install over it; there is nothing to migrate.
 
+**From the version after `0.4.0-pre.4` on** the studio needs kernel 0.13.0 and has an account of its
+own, `studio:system`. The module sync after the next start creates it in every tenant where the
+studio is active, with the profile `studio:checker`: it reads sources in every room and writes
+nothing. The kernel lists this right at the root room among the rights a module brings.
+
 ## Source check
 
 The workbench checks unsaved sources with the kernel's `POST /v1/catalog/check`. The server builds

@@ -123,13 +123,12 @@ pub fn bad_path(path: &str, problem: &str) -> String {
     )
 }
 
-/// Names the changed file (`file`) and its module, not the other file: the hook reads as the
-/// module's carrier, and the caller may not be allowed to read that one.
-pub fn duplicate_path(path: &str, module: &str, file: &str) -> String {
+/// `file` is the changed file.
+pub fn duplicate_path(path: &str, file: &str) -> String {
     error(
         "studio.duplicate_path",
         "another source file of the same module has this path",
-        json!({ "path": path, "module": module, "file": file }),
+        json!({ "path": path, "file": file }),
         "choose another path, or change the existing file instead of adding a second one",
         409,
     )
@@ -242,11 +241,8 @@ mod tests {
         assert_eq!(e["error_id"], "studio.bad_path");
         assert_eq!(e["status"], 422);
         assert!(e["hint"].as_str().unwrap().contains("relative"));
-        let d: Value = serde_json::from_str(&duplicate_path("module.ts", "m1", "f1")).unwrap();
+        let d: Value = serde_json::from_str(&duplicate_path("module.ts", "f1")).unwrap();
         assert_eq!(d["status"], 409);
-        assert_eq!(
-            d["params"],
-            json!({ "path": "module.ts", "module": "m1", "file": "f1" })
-        );
+        assert_eq!(d["params"], json!({ "path": "module.ts", "file": "f1" }));
     }
 }

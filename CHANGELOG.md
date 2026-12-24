@@ -13,7 +13,9 @@ Needs kernel 0.13.0 (`minKernel`).
   all changed files at once, instead of running once per file when the order commits. It reads as the
   module's new carrier `studio:system` (profile `studio:checker`, read only), so it also finds a
   file the caller cannot read. `studio.duplicate_path` names the changed file in `params.file`;
-  `params.others` is gone. `checkUnique` can no longer be called from outside.
+  `params.others` and `params.module` are gone.
+- **The module's operations run from its hooks only** (`hookOnly`); a request to
+  `checkPath` or `checkUnique` is refused.
 
 ## 0.4.0-pre.4 — 2026-12-24
 

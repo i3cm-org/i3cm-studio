@@ -27,7 +27,7 @@ export const pages: PageDef[] = [
 ];
 
 /** Code in ops/: the path of a source file is a path inside i3cm/, and unique within its module. */
-export const operations: OperationDef[] = [ { name: "checkPath" }, { name: "checkUnique", hookOnly: true } ];
+export const operations: OperationDef[] = [ { name: "checkPath", hookOnly: true }, { name: "checkUnique", hookOnly: true } ];
 export const hooks: HookDef[] = [
   { type: "studio:SourceFile", on: "create", phase: "before", op: "checkPath" },
   { type: "studio:SourceFile", on: "update", phase: "before", op: "checkPath" },

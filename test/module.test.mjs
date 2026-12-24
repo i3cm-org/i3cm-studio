@@ -205,10 +205,14 @@ test("the catalog names the page, color, icons, icon weights and the development
   assert.equal(m.minKernel, "0.13.0");
   // one run per transaction, reading as the carrier, whose profile is not offered for people
   assert.deepEqual(m.carriers.map((c) => c.profiles.map((p) => p.replace(/^studio:/, ""))), [["checker"]]);
-  assert.equal(m.profiles.find((p) => p.name.endsWith("checker")).assign, "account");
+  const checker = m.profiles.find((p) => p.name === "studio:checker");
+  assert.equal(checker.assign, "account");
+  assert.deepEqual(checker.rights.map((r) => [r.sign, r.art, r.types, r.room]), [["+", ["read"], ["studio:ModuleSource", "studio:SourceFile"], "root"]]);
+  assert.ok(m.operations.every((o) => o.hookOnly === true), "only hooks run the operations");
   const unique = m.hooks.filter((h) => h.op.endsWith("checkUnique"));
   assert.equal(unique.length, 1);
   assert.equal(unique[0].phase, "transaction");
+  assert.deepEqual(unique[0].on, ["create", "update", "attach", "link"]);
   assert.deepEqual(m.pages, [{ name: "main", level: "work", title: "Studio", titleKey: "studio-page-main", requires: { profiles: ["studio:viewer"] } }]);
   assert.deepEqual(m.color, { start: 15 });
   assert.deepEqual(Object.keys(m.icons).sort(), ["module-source.svg", "source-file.svg"]);

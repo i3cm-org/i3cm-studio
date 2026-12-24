@@ -73,8 +73,8 @@ The hooks of the module run in the kernel on every write, whichever way the file
 
 - `checkPath` (before create and update) refuses a path that is not a relative path inside
   `i3cm/`.
-- `checkUnique` (once at the end of the transaction, for all changed files) refuses a second file with the same path in the same
-  module.
+- `checkUnique` (once at the end of the transaction, for all changed files) refuses a second file
+  with the same path in the same module.
 
 They are written in Rust and run as a WebAssembly component inside the kernel. Details:
 [developer/operations-and-hooks.md](developer/operations-and-hooks.md).
@@ -94,7 +94,7 @@ The module declares `mandatory: "development"` and `developmentOnly: true`: the 
 by itself in every development tenant (a new one from its creation, an existing one at the module
 sync after the next start) and in no other tenant, where activating it is refused. Only an
 operator who allows development tenants can create one (see [operator/README.md](operator/README.md)).
-The package names its smallest kernel, `minKernel` `0.12.6`; older kernels refuse it. Up to
+The package names its smallest kernel, `minKernel` `0.13.0`; older kernels refuse it. Up to
 `0.3.1` the studio was activated by hand in a development tenant.
 
 Being active is not being visible: the page `main` is declared for holders of `studio:viewer`
