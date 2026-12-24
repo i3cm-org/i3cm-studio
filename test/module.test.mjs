@@ -58,6 +58,11 @@ test("sources are never frozen: both types carry @noFreeze", () => {
   assert.doesNotMatch(types, /@autoFreeze/);
 });
 
+test("the search finds modules by name and files by path", () => {
+  assert.match(types, /@unique @searchable\("A"\) name!: string;/);
+  assert.match(types, /@indexed @searchable path!: string;/);
+});
+
 test("profiles name only the module's types", () => {
   for (const t of moduleTs.matchAll(/"(studio:[A-Z]\w*)"/g)) assert.ok(classes.includes(t[1]), t[1]);
 });

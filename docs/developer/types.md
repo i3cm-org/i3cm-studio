@@ -11,7 +11,7 @@ development tenant.
 ```ts
 @ns("studio") @noFreeze @iconWeight(100)   // see "Never frozen" and "Icons"
 export class ModuleSource {
-  @unique name!: string;        // module name, as in i3cm/module.ts
+  @unique @searchable("A") name!: string; // module name, as in i3cm/module.ts
   revision?: string;            // repository state when loaded: `git describe --always --dirty`
   loadedAt?: DateTime;          // last `i3cm studio load`
   savedAt?: DateTime;           // last `i3cm studio save`
@@ -30,7 +30,7 @@ One file below `i3cm/` of a module under development.
 @ns("studio") @noFreeze @iconWeight(50) @hasContent()
 export class SourceFile {
   @partOf module!: Ref<ModuleSource, "files", "0..n">;
-  @indexed path!: string;       // relative to i3cm/, e.g. "types/sources.ts"
+  @indexed @searchable path!: string; // relative to i3cm/, e.g. "types/sources.ts"
   diskHash?: string;            // SHA-256 of the file on disk at the last load or save
 }
 ```
@@ -42,7 +42,8 @@ export class SourceFile {
   give the same rights on both types.
 - **`path`:** relative to `i3cm/`, with `/` as separator. The hooks of the module refuse paths
   outside `i3cm/` and a second file with the same path in the same module (see
-  [operations-and-hooks.md](operations-and-hooks.md)).
+  [operations-and-hooks.md](operations-and-hooks.md)). From `0.4.0-pre.4` on the full-text search
+  finds a file by its path.
 - **`diskHash`:** written by the local tool at each load and save. Comparing it with the hash of
   the content in the tenant and on disk tells which side changed since then.
 

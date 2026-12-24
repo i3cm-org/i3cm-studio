@@ -115,7 +115,7 @@ The page shows the studio's workbench, `<studio-workbench>`, browser code of thi
   `i3cm scaffold` (a letter, then letters, digits, `_` or `-`, at most 64 characters).
 * **Refused writes:** when the kernel refuses an order because a file is locked by someone else
   (`lock.held`) or frozen (`object.frozen`), the workbench names the file and the reason; the
-  order changed nothing.
+  order changed nothing. If the module itself is locked, it names the module instead.
 * **Opening a module** reads the module, its files and their contents first and shows them only
   then. If anything fails, the module open before stays open, with its files and unsaved changes,
   and the picker shows it. A file whose content cannot be read is never shown as empty; only a file
