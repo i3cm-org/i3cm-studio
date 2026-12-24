@@ -111,11 +111,11 @@ studio leaves the kernel repository and comes back into the kernel image as a pa
    development tenants that is not tied to the studio's types).
 2. Done with `0.4.0-pre.1`: the studio is active by itself only in development tenants, and never
    in other tenants. Kernel 0.13.0-alpha.1 does not bundle it yet; the package is installed by hand.
-3. The local tool `i3cm studio` stays part of the kernel's program for kernel 0.12.
+3. The local tool `i3cm studio` stays part of the kernel's program.
 4. Any signed-in account of a development tenant may call the source check (from kernel 0.12.0
    on), and the kernel limits how many checks run at the same time (from kernel 0.12.2 on).
 
-Still to come, in this order: `0.4.0`, bundled with the image of a later kernel version; only then
+Still to come, in this order: a studio bundled with the image of a later kernel version; only then
 the kernel removes its copy of the workbench, once a bundled studio replaces a package installed by
 hand. The editor's backgrounds are planned to take the module's colors from the tenant's color
 scheme.

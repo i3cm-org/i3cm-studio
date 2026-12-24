@@ -17,6 +17,10 @@ use `0.4.0-pre.4`. **Pre-release, not for production.**
   `params.others` and `params.module` are gone.
 - **The module's operations run from its hooks only** (`hookOnly`); a request to
   `checkPath` or `checkUnique` is refused.
+- **Upgrading from `0.4.0-pre.4`:** first the kernel to 0.13.0-alpha.1, then install over it; there
+  is nothing to migrate. The module sync creates `studio:system` in every tenant where the studio is
+  active, with the right to read sources in every room. That kernel has no way back to 0.12: take a
+  backup before its first start and read its upgrade notes.
 
 ## 0.4.0-pre.4 — 2026-12-24
 
