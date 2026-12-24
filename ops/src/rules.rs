@@ -52,6 +52,17 @@ pub fn path_of_operation(op: &Value, file_type: &str) -> Option<String> {
     }
 }
 
+/// The objects a transaction hook has to check: the ids in `changed` without the deleted ones.
+pub fn changed_ids(params: &Value) -> Vec<String> {
+    params["changed"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|c| c["deleted"] != true)
+        .filter_map(|c| c["id"].as_str().map(str::to_string))
+        .collect()
+}
+
 /// An attribute of one type part of an object as `get` returns it (`parts: [{type, attributes}]`).
 pub fn attribute(object: &Value, typ: &str, name: &str) -> Option<String> {
     object["parts"]
@@ -112,11 +123,12 @@ pub fn bad_path(path: &str, problem: &str) -> String {
     )
 }
 
-pub fn duplicate_path(path: &str, module: &str, others: &[String]) -> String {
+/// `file` is the changed file.
+pub fn duplicate_path(path: &str, file: &str) -> String {
     error(
         "studio.duplicate_path",
         "another source file of the same module has this path",
-        json!({ "path": path, "module": module, "others": others }),
+        json!({ "path": path, "file": file }),
         "choose another path, or change the existing file instead of adding a second one",
         409,
     )
@@ -207,6 +219,16 @@ mod tests {
     }
 
     #[test]
+    fn changed_files_of_a_transaction() {
+        let p = json!({ "phase": "transaction", "type": "studio:SourceFile", "page": 0, "pages": 1, "changed": [
+            { "id": "a", "kinds": ["create", "link"], "deleted": false, "by": "u" },
+            { "id": "b", "kinds": ["create", "delete"], "deleted": true, "by": "u" },
+            { "id": "c", "kinds": ["update"], "deleted": false, "by": ["u", "v"] } ] });
+        assert_eq!(changed_ids(&p), ["a", "c"]);
+        assert!(changed_ids(&json!({})).is_empty());
+    }
+
+    #[test]
     fn literals_are_quoted() {
         assert_eq!(quote("types/a.ts"), "'types/a.ts'");
         assert_eq!(quote("it's"), "'it\\'s'");
@@ -219,9 +241,8 @@ mod tests {
         assert_eq!(e["error_id"], "studio.bad_path");
         assert_eq!(e["status"], 422);
         assert!(e["hint"].as_str().unwrap().contains("relative"));
-        let d: Value =
-            serde_json::from_str(&duplicate_path("module.ts", "m1", &["f2".into()])).unwrap();
+        let d: Value = serde_json::from_str(&duplicate_path("module.ts", "f1")).unwrap();
         assert_eq!(d["status"], 409);
-        assert_eq!(d["params"]["others"][0], "f2");
+        assert_eq!(d["params"], json!({ "path": "module.ts", "file": "f1" }));
     }
 }

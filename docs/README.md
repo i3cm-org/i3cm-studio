@@ -27,8 +27,9 @@ kernel and are documented there:
 
 ## Status
 
-This documentation describes the studio package `0.4.0-pre.1`, a pre-release built for kernel
-0.12.6 (and refused by older kernels), with the local tool `i3cm studio` of that kernel. It is not
-for production. The last release is `0.3.1`, built for kernel 0.12.0; where `0.3.1` behaves
+This documentation describes the studio package `0.5.0-pre.1`, a pre-release built for kernel
+0.13.0-alpha.1 (and refused by kernels before 0.13), with the local tool `i3cm studio` of that
+kernel. It is not for production. The last release is `0.3.1`, built for kernel 0.12.0; the last
+pre-release for kernel 0.12 is `0.4.0-pre.4`. Where `0.3.1` behaves
 differently, the documents say so. [CHANGELOG.md](../CHANGELOG.md) lists every version with its
-kernel and the known limits. What comes with `0.4.0` and later is marked **planned**.
+kernel and the known limits. What comes with later versions is marked **planned**.

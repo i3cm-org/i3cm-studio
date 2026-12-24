@@ -39,8 +39,8 @@ WebAssembly): two hooks that keep the path of a source file inside `i3cm/` and u
 module. The general building blocks (editor, diagram, issue list), the source check and the
 `i3cm studio` / `i3cm scaffold` commands belong to the i3cm kernel.
 
-Version: `0.4.0-pre.1`, a pre-release built for kernel 0.12.6 and refused by older kernels; not
-for production. The last release is `0.3.1`, built for kernel 0.12.0. The module counts its
+Version: `0.5.0-pre.1`, a pre-release built for kernel 0.13.0-alpha.1 and refused by kernels before
+0.13; not for production. The last release is `0.3.1`, built for kernel 0.12.0. The module counts its
 versions on its own; [CHANGELOG.md](CHANGELOG.md) names the kernel each version is built for and
 its known limits.
 

@@ -6,7 +6,7 @@ From `0.4.0-pre.1` on nobody activates the studio. Once the operator has install
 [../operator/README.md](../operator/README.md); `GET /v1/modules` lists the installed modules), the
 kernel makes it active in every development tenant: in a new one from its creation, in an existing
 one at the module sync after the next start, and in a tenant switched to development mode at the
-switch. That creates the room `studio` and the two profiles below. In a tenant that is not a
+switch. That creates the room `studio` and the profiles below. In a tenant that is not a
 development tenant the studio is never active, and `POST /v1/modules/studio/activate` is refused
 with `module.development_only`.
 
@@ -24,7 +24,10 @@ curl -X POST -H "Authorization: Bearer $TOKEN" $SERVER/v1/modules/studio/activat
 | `studio:viewer` | `read` on `studio:ModuleSource` and `studio:SourceFile` |
 | `studio:developer` | also `write`, `create` and `delete` on both (includes `studio:viewer`) |
 
-Give the profiles to a group or an account. From kernel 0.12.0 on rights act per room, and both
+A third profile, `studio:checker`, belongs to the module's own account `studio:system`, which checks
+that paths are unique. It only reads sources, in every room; do not assign it to people.
+
+Give the two profiles to a group or an account. From kernel 0.12.0 on rights act per room, and both
 profiles name the fixed room `studio`. There are two ways to assign them, with the same rights on
 the studio's types:
 
@@ -77,9 +80,8 @@ the tenant administrator: assign them first, also to yourself, as above.
 
 - The page `main` of the studio ("Studio" in the header) with the workbench, declared for holders
   of `studio:viewer` or `studio:developer` (see [../developer/studio.md](../developer/studio.md)).
-  The server lists it only for them (`GET /v1/ui/pages`); the frame of kernel 0.12.6 does not read
-  that list yet and shows the button to every account of a development tenant, but the page shows
-  nothing such an account may not read.
+  The server lists it only for them (`GET /v1/ui/pages`), and the frame of kernel 0.13 offers only
+  what is listed.
 - The aspect `studio:sources` in the user interface and the mounted file system: modules under
   development with their files.
 

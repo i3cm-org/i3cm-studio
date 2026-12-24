@@ -73,8 +73,8 @@ The hooks of the module run in the kernel on every write, whichever way the file
 
 - `checkPath` (before create and update) refuses a path that is not a relative path inside
   `i3cm/`.
-- `checkUnique` (when the order commits) refuses a second file with the same path in the same
-  module.
+- `checkUnique` (once at the end of the transaction, for all changed files) refuses a second file
+  with the same path in the same module.
 
 They are written in Rust and run as a WebAssembly component inside the kernel. Details:
 [developer/operations-and-hooks.md](developer/operations-and-hooks.md).
@@ -94,7 +94,7 @@ The module declares `mandatory: "development"` and `developmentOnly: true`: the 
 by itself in every development tenant (a new one from its creation, an existing one at the module
 sync after the next start) and in no other tenant, where activating it is refused. Only an
 operator who allows development tenants can create one (see [operator/README.md](operator/README.md)).
-The package names its smallest kernel, `minKernel` `0.12.6`; older kernels refuse it. Up to
+The package names its smallest kernel, `minKernel` `0.13.0`; older kernels refuse it. Up to
 `0.3.1` the studio was activated by hand in a development tenant.
 
 Being active is not being visible: the page `main` is declared for holders of `studio:viewer`
@@ -110,12 +110,12 @@ studio leaves the kernel repository and comes back into the kernel image as a pa
    kernel keeps the general building blocks (editor, diagram, issue list, a source check for
    development tenants that is not tied to the studio's types).
 2. Done with `0.4.0-pre.1`: the studio is active by itself only in development tenants, and never
-   in other tenants. Kernel 0.12.6 does not bundle it yet; the package is installed by hand.
-3. The local tool `i3cm studio` stays part of the kernel's program for kernel 0.12.
+   in other tenants. Kernel 0.13.0-alpha.1 does not bundle it yet; the package is installed by hand.
+3. The local tool `i3cm studio` stays part of the kernel's program.
 4. Any signed-in account of a development tenant may call the source check (from kernel 0.12.0
    on), and the kernel limits how many checks run at the same time (from kernel 0.12.2 on).
 
-Still to come, in this order: `0.4.0`, bundled with the image of a later kernel version; only then
+Still to come, in this order: a studio bundled with the image of a later kernel version; only then
 the kernel removes its copy of the workbench, once a bundled studio replaces a package installed by
 hand. The editor's backgrounds are planned to take the module's colors from the tenant's color
 scheme.

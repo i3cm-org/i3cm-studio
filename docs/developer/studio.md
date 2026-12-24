@@ -18,8 +18,8 @@ is written in a classic IDE; the local `i3cm` program creates scaffolds for it.
   repository (below).
 - A module repository: a directory with `i3cm/module.ts`.
 
-This page describes the package `0.4.0-pre.1`, a pre-release built for kernel 0.12.6; older
-kernels refuse it. Where `0.3.1` on kernel 0.12.0 behaves differently, the page says so.
+This page describes the package `0.5.0-pre.1`, a pre-release built for kernel 0.13.0-alpha.1;
+kernels before 0.13 refuse it. Where `0.3.1` on kernel 0.12.0 behaves differently, the page says so.
 
 **`0.3.1` on kernel 0.12.0:** `i3cm studio load` with new files (always the case on the first
 `load` of a module) needs an account with the guardian role, such as `base:admin`, because that
@@ -30,7 +30,7 @@ files in the module's room, and `studio:developer` is enough.
 ## Development tenants
 
 The studio runs only in development tenants. A tenant is a development tenant from its creation
-on, or after an operator switched it, for good (from kernel 0.12.4 on). Kernel 0.12.6 has two
+on, or after an operator switched it, for good (from kernel 0.12.4 on). The kernel has two
 switches: `I3CM_ALLOW_DEVELOPMENT=true` allows development tenants, and
 `I3CM_ALLOW_UNSIGNED_PACKAGES=true` (which needs the first) also lets the instance install module
 packages without a trusted signature, with a warning, so packages you build by hand for your own
@@ -81,9 +81,9 @@ most 2 checks run at the same time per tenant and 4 per instance; one more is an
 
 The studio declares one page, `main` at the level `work` (a button in the header, titled
 "Studio"), for holders of `studio:viewer`; `studio:developer` includes it. The server lists it so
-in `GET /v1/ui/pages`. The frame of kernel 0.12.6 does not read that list yet: it still shows the
-button to every account that loads the studio's template file, and the page shows nothing such an
-account may not read. A reader sees the workbench but cannot write; the server decides every
+in `GET /v1/ui/pages`. The frame of kernel 0.13 offers only the pages on that list. (The frame of kernel
+0.12.6 did not read it yet and showed the button to every account that loads the studio's template
+file.) A reader sees the workbench but cannot write; the server decides every
 request.
 
 The page shows the studio's workbench, `<studio-workbench>`, browser code of this module:

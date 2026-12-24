@@ -5,6 +5,23 @@ not follow the kernel's. Each version names the kernel it is built for; see
 [docs/decisions/0010](docs/decisions/0010-module-versions-count-on-their-own.md) and
 [docs/developer/build-and-test.md](docs/developer/build-and-test.md#kernel-version).
 
+## 0.5.0-pre.1 — 2026-12-24
+
+Built for kernel 0.13.0-alpha.1; kernels before 0.13 refuse it (`minKernel` 0.13.0). For kernel 0.12
+use `0.4.0-pre.4`. **Pre-release, not for production.**
+
+- **Unique paths are checked once per transaction:** `checkUnique` is a transaction hook and gets
+  all changed files at once, instead of running once per file when the order commits. It reads as the
+  module's new carrier `studio:system` (profile `studio:checker`, read only), so it also finds a
+  file the caller cannot read. `studio.duplicate_path` names the changed file in `params.file`;
+  `params.others` and `params.module` are gone.
+- **The module's operations run from its hooks only** (`hookOnly`); a request to
+  `checkPath` or `checkUnique` is refused.
+- **Upgrading from `0.4.0-pre.4`:** first the kernel to 0.13.0-alpha.1, then install over it; there
+  is nothing to migrate. The module sync creates `studio:system` in every tenant where the studio is
+  active, with the right to read sources in every room. That kernel has no way back to 0.12: take a
+  backup before its first start and read its upgrade notes.
+
 ## 0.4.0-pre.4 — 2026-12-24
 
 Built for kernel 0.12.6, like `0.4.0-pre.3`. **Pre-release, not for production.**
