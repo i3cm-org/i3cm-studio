@@ -2,8 +2,9 @@
 //!
 //! * `checkPath` (before create and update of `studio:SourceFile`): the path is a relative path
 //!   inside `i3cm/` (see [`rules::path_problem`]).
-//! * `checkUnique` (commit, on create, update and on linking a file to its module): no other file
-//!   of the same module has the same path at the end of the order.
+//! * `checkUnique` (at the end of a transaction, once for all files it created, updated or linked
+//!   to a module): no other file of the same module has the same path. It reads as the module's
+//!   carrier, so its error names no object but the file and the module.
 //!
 //! The rules themselves are plain functions in [`rules`], tested on the host with `cargo test`.
 
@@ -37,15 +38,9 @@ fn path_and_module(
     Ok(Some((path, rules::first_reference(&v, "module"))))
 }
 
-/// Other files of `module` with the same `path` as `id`: asked by query on the path, each hit
-/// checked for its module.
-fn duplicates(
-    conn: &Connection,
-    id: &str,
-    module: &str,
-    path: &str,
-) -> Result<Vec<String>, String> {
-    let mut found = vec![];
+/// Whether another file of `module` has the same `path` as `id`: asked by query on the path, each
+/// hit checked for its module.
+fn has_duplicate(conn: &Connection, id: &str, module: &str, path: &str) -> Result<bool, String> {
     let mut after = Value::Null;
     loop {
         let mut filter =
@@ -62,12 +57,12 @@ fn duplicates(
                 && m == module
                 && p == path
             {
-                found.push(other);
+                return Ok(true);
             }
         }
         after = page["next"].clone();
         if after.is_null() {
-            return Ok(found);
+            return Ok(false);
         }
     }
 }
@@ -84,16 +79,15 @@ impl Guest for Studio {
                 None => Ok("{}".into()),
             },
             "checkUnique" => {
-                let id = p["id"].as_str().unwrap_or_default();
-                let Some((path, Some(module))) = path_and_module(conn, id)? else {
-                    return Ok("{}".into());
-                };
-                let others = duplicates(conn, id, &module, &path)?;
-                if others.is_empty() {
-                    Ok("{}".into())
-                } else {
-                    Err(rules::duplicate_path(&path, &module, &others))
+                for id in rules::changed_ids(&p) {
+                    let Some((path, Some(module))) = path_and_module(conn, &id)? else {
+                        continue;
+                    };
+                    if has_duplicate(conn, &id, &module, &path)? {
+                        return Err(rules::duplicate_path(&path, &module, &id));
+                    }
                 }
+                Ok("{}".into())
             }
             other => Err(rules::error(
                 "studio.unknown_operation",

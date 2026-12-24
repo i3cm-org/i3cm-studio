@@ -96,8 +96,9 @@ Activation creates the room `studio`. The profiles of the module grant their rig
 ## Module, color and page
 
 `i3cm/module.ts` declares the module with `mandatory: "development"`, `developmentOnly: true` and
-`minKernel: "0.12.6"` (active by itself in every development tenant and nowhere else; refused by
-older kernels), the room `studio`, the two profiles, the start number 15 in the tenant's color
+`minKernel: "0.13.0"` (active by itself in every development tenant and nowhere else; refused by
+older kernels), the room `studio`, the two profiles for people, the profile and
+the carrier of the path check, the start number 15 in the tenant's color
 scheme (`color`) and one page:
 
 ```ts

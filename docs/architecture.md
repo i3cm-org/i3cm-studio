@@ -73,7 +73,7 @@ The hooks of the module run in the kernel on every write, whichever way the file
 
 - `checkPath` (before create and update) refuses a path that is not a relative path inside
   `i3cm/`.
-- `checkUnique` (when the order commits) refuses a second file with the same path in the same
+- `checkUnique` (once at the end of the transaction, for all changed files) refuses a second file with the same path in the same
   module.
 
 They are written in Rust and run as a WebAssembly component inside the kernel. Details:

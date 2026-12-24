@@ -19,8 +19,8 @@ const ftl = { de: read("i18n/de.ftl"), en: read("i18n/en.ftl") };
 const classes = [...types.matchAll(/export class (\w+)/g)].map((m) => `studio:${m[1]}`);
 const keys = (text) => [...text.matchAll(/^([a-zA-Z][\w-]*)\s*=/gm)].map((m) => m[1]).sort();
 
-test("the module is studio, active by itself in development tenants only, for kernel 0.12.6 and later", () => {
-  assert.match(moduleTs, /export const module = \{ name: "studio", requires: \["base"\], mandatory: "development", developmentOnly: true, minKernel: "0\.12\.6" \}/);
+test("the module is studio, active by itself in development tenants only, for kernel 0.13.0 and later", () => {
+  assert.match(moduleTs, /export const module = \{ name: "studio", requires: \["base"\], mandatory: "development", developmentOnly: true, minKernel: "0\.13\.0" \}/);
   // never `mandatory: true`: that would make the studio active in every tenant
   assert.doesNotMatch(moduleTs, /mandatory:\s*true/);
   assert.match(moduleTs, /rooms: string\[\] = \["studio"\]/);
@@ -123,11 +123,14 @@ test("German and English translate the same messages", () => {
 });
 
 test("hooks name declared operations, and the module code dispatches every one", () => {
-  const ops = [...moduleTs.matchAll(/\{ name: "(\w+)" \}/g)].map((m) => m[1]);
+  const declared = /operations: OperationDef\[\] = \[([^\]]*)\]/.exec(moduleTs)[1];
+  const ops = [...declared.matchAll(/\bname: "(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(ops, ["checkPath", "checkUnique"]);
-  for (const h of moduleTs.matchAll(/\{ type: "([\w:]+)", on: "(\w+)",[^}]*op: "(\w+)" \}/g)) {
+  const hooks = [...moduleTs.matchAll(/\{ type: "([\w:]+)", (?:on|phase): [^}]*op: "(\w+)" \}/g)];
+  assert.equal(hooks.length, 3);
+  for (const h of hooks) {
     assert.ok(classes.includes(h[1]), h[1]);
-    assert.ok(ops.includes(h[3]), h[3]);
+    assert.ok(ops.includes(h[2]), h[2]);
   }
   const lib = readFileSync(new URL("../ops/src/lib.rs", import.meta.url), "utf8");
   const arms = [...lib.matchAll(/^\s*"(\w+)" =>/gm)].map((m) => m[1]);
@@ -199,7 +202,13 @@ test("the catalog names the page, color, icons, icon weights and the development
   // exactly the word: a typecat that turned it into true would make the studio active in every tenant
   assert.equal(m.mandatory, "development");
   assert.equal(m.developmentOnly, true);
-  assert.equal(m.minKernel, "0.12.6");
+  assert.equal(m.minKernel, "0.13.0");
+  // one run per transaction, reading as the carrier, whose profile is not offered for people
+  assert.deepEqual(m.carriers.map((c) => c.profiles.map((p) => p.replace(/^studio:/, ""))), [["checker"]]);
+  assert.equal(m.profiles.find((p) => p.name.endsWith("checker")).assign, "account");
+  const unique = m.hooks.filter((h) => h.op.endsWith("checkUnique"));
+  assert.equal(unique.length, 1);
+  assert.equal(unique[0].phase, "transaction");
   assert.deepEqual(m.pages, [{ name: "main", level: "work", title: "Studio", titleKey: "studio-page-main", requires: { profiles: ["studio:viewer"] } }]);
   assert.deepEqual(m.color, { start: 15 });
   assert.deepEqual(Object.keys(m.icons).sort(), ["module-source.svg", "source-file.svg"]);
