@@ -20,7 +20,7 @@ fn parse(text: &str) -> Value {
 }
 
 /// Refuses if one of the files `changed` has the path of another file of its module. Files without
-/// a module, and files the reader cannot see (hidden ones), are skipped.
+/// a module, and files the reader cannot see (hidden, or in a park or personal room), are skipped.
 pub fn check(conn: &impl Reader, file_type: &str, changed: &[String]) -> Result<(), String> {
     for id in changed {
         let Some((path, module)) = path_and_module(conn, file_type, id)? else {
