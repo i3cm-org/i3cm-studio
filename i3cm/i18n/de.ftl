@@ -3,6 +3,7 @@ studio-ModuleSource-description = Modul in Bearbeitung { $name }
 studio-SourceFile-name = { $path }
 studio-SourceFile-description = Quelldatei { $path }
 
+studio-sources--label-_name = Modulquellen
 studio-sources--label-revision = Stand
 studio-sources--label-loadedAt = Geladen
 studio-sources--label-savedAt = Gespeichert

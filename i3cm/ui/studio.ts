@@ -305,6 +305,7 @@ export class StudioWorkbench extends I3cmElement {
     try {
       const list = await this.all(`/v1/types/${encodeURIComponent(NAMES.container)}/objects`,
         (page) => `after=${encodeURIComponent(page[page.length - 1].id)}`);
+      list.sort((x, y) => (x.displayName ?? x.id).localeCompare(y.displayName ?? y.id));
       this.select.replaceChildren(...list.map((o) => el("option", { value: o.id }, o.displayName ?? o.id)));
       if (list.length) await this.open(list[0].id);
       else { this.state.textContent = this.tx("studio-wb-no-module"); await this.check(); }
@@ -536,8 +537,9 @@ export class StudioWorkbench extends I3cmElement {
     if (e instanceof ApiError && e.error_id && FILE_ERRORS.includes(e.error_id)) {
       const ids = Object.values(e.params ?? {}).filter((v): v is string => typeof v === "string");
       const named = files.filter((f) => ids.includes(f.id));
-      // linking a new file to its module locks the module too: then the module is what is named
-      const whole = !named.length && this.container != null && ids.includes(this.container.id);
+      // `id` is the locked object: a lock on the module also stops its files, and the file asked for
+      // is then only the `part`; linking a new file to its module needs the module as well
+      const whole = this.container != null && (e.params?.id === this.container.id || (!named.length && ids.includes(this.container.id)));
       const paths = whole ? `${this.tx("studio-wb-module")} ${this.container?.name}` : (named.length ? named : files).map((f) => f.path).join(", ");
       if (!paths) return message(e);
       const keys: Record<string, string> = { "lock.held": "studio-wb-lock-held", "object.frozen": "studio-wb-frozen" };
@@ -581,7 +583,8 @@ export class StudioWorkbench extends I3cmElement {
       const id = r.created?.m;
       if (!id) throw new Error(this.tx("studio-wb-created-nothing"));
       // the module exists from here on, so it stays in the picker even if opening it fails
-      this.select.append(el("option", { value: id }, name));
+      const next = [...this.select.children].find((o) => (o.textContent ?? "").localeCompare(name) > 0) ?? null;
+      this.select.insertBefore(el("option", { value: id }, name), next);
       this.select.value = id;
       // opening either shows the new module or throws, so module.ts lands only in it
       await this.open(id, true);

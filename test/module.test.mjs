@@ -115,7 +115,7 @@ test("German and English translate the same messages", () => {
     assert.ok(keys(ftl.en).includes(`studio-${local}-name`), local);
   }
   // labels: keys of attributes and columns, names of sub nodes and tabs
-  const labels = new Set();
+  const labels = new Set(["_name"]); // the title of the aspect
   for (const block of aspects.matchAll(/(attributes|columns): \{([^}]*)\}/g)) for (const k of block[2].matchAll(/(\w+):/g)) labels.add(k[1]);
   for (const block of aspects.matchAll(/(subNodes|tabs): \{ (\w+):/g)) labels.add(block[2]);
   assert.ok(labels.size > 0);

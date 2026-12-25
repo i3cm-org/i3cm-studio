@@ -82,18 +82,6 @@ pub fn first_reference(object: &Value, end: &str) -> Option<String> {
         .map(str::to_string)
 }
 
-/// Ids of the items of a query page (`{items: [{id, …}], next}`); a plain array is taken as well.
-pub fn item_ids(page: &Value) -> Vec<String> {
-    let items = page["items"].as_array().or_else(|| page.as_array());
-    items
-        .map(|a| {
-            a.iter()
-                .filter_map(|i| i.as_str().or_else(|| i["id"].as_str()).map(str::to_string))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
 /// A string literal of the filter language: single quotes, `\` before `\` and `'`.
 pub fn quote(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
@@ -210,12 +198,6 @@ mod tests {
             .as_deref(),
             Some("m2")
         );
-        assert_eq!(
-            item_ids(&json!({ "items": [ { "id": "a" }, { "id": "b" } ], "next": null })),
-            ["a", "b"]
-        );
-        assert_eq!(item_ids(&json!([ { "id": "a" } ])), ["a"]);
-        assert!(item_ids(&Value::Null).is_empty());
     }
 
     #[test]

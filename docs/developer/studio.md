@@ -18,7 +18,7 @@ is written in a classic IDE; the local `i3cm` program creates scaffolds for it.
   repository (below).
 - A module repository: a directory with `i3cm/module.ts`.
 
-This page describes the package `0.5.0-pre.2`, a pre-release built for kernel 0.13.0-alpha.3;
+This page describes the package `0.5.0-pre.3`, a pre-release built for kernel 0.13.0-alpha.3;
 older kernels refuse it. Where `0.3.1` on kernel 0.12.0 behaves differently, the page says so.
 
 **`0.3.1` on kernel 0.12.0:** `i3cm studio load` with new files (always the case on the first
@@ -115,8 +115,9 @@ The page shows the studio's workbench, `<studio-workbench>`, browser code of thi
   `i3cm scaffold` (a letter, then letters, digits, `_` or `-`, at most 64 characters).
 * **Refused writes:** when the kernel refuses an order because a file is locked by someone else
   (`lock.held`) or frozen (`object.frozen`), the workbench names the file and the reason; the
-  order changed nothing. Creating a file also
-  needs its module: if that is what is locked, the workbench names the module.
+  order changed nothing. If the whole module is locked, no file of it can be saved, created or
+  deleted, and the workbench names the module.
+* **Picker:** lists the modules by name; the page opens with the first.
 * **Opening a module** reads the module, its files and their contents first and shows them only
   then. If anything fails, the module open before stays open, with its files and unsaved changes,
   and the picker shows it. A file whose content cannot be read is never shown as empty; only a file
@@ -182,10 +183,10 @@ Known limits:
 - Use one clone of a repository per tenant. Two clones of the same module against the same tenant
   are not told apart: a `load` from one clone does not count as a change in the tenant for the
   other, so a `save` from the other overwrites without a warning.
-- `i3cm studio load` (a command of the kernel's CLI) still sends the content of a file inline in
-  the order, limited to 1 MiB per file; the kernel refuses a larger file with
-  `content.inline_too_large` and the order fails as a whole, so nothing is changed. The workbench
-  no longer has this limit: it saves through the upload.
+- Up to kernel 0.13.0-alpha.1 the `load` of the local tool sends the content of a file inline in the
+  order, limited to 1 MiB per file; a larger file fails the whole order with
+  `content.inline_too_large`, and nothing is changed. The tool of a later kernel uploads the files
+  first, as the workbench does when saving, and takes files up to 64 MiB.
 - The upload goes through the frame's `api()`, which treats every 401 as the end of the session.
   An upload refused with 401 for its own reasons (an account deactivated or a tenant purged within
   the hour of the upload token) therefore signs the person out instead of naming the upload error.
