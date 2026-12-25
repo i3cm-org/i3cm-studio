@@ -83,9 +83,9 @@ An operation name the module does not declare answers `studio.unknown_operation`
 
 ## Known limits
 
-- The check reads all files with the path in the tenant, in every module. Its time therefore grows
-  with the number of modules in the tenant, and it has to end within the kernel's limit for module
-  code (10 s, `module.timeout`).
+- For each path the check reads all files in the tenant that have it, in every module. Its time
+  therefore grows with their number (one `module.ts` per module), and each call has to end within the
+  kernel's limit for module code (10 s, `module.timeout`).
 - The uniqueness check runs at the end of each order and there is no database constraint behind
   it: two orders running at the same time that add the same path to the same module can both pass.
 

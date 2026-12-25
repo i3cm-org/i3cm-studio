@@ -185,7 +185,7 @@ Known limits:
 - Up to kernel 0.13.0-alpha.1 the `load` of the local tool sends the content of a file inline in the
   order, limited to 1 MiB per file; a larger file fails the whole order with
   `content.inline_too_large`, and nothing is changed. The tool of a later kernel uploads the files
-  first, as the workbench does when saving, and no longer has this limit.
+  first, as the workbench does when saving, and takes files up to 64 MiB.
 - The upload goes through the frame's `api()`, which treats every 401 as the end of the session.
   An upload refused with 401 for its own reasons (an account deactivated or a tenant purged within
   the hour of the upload token) therefore signs the person out instead of naming the upload error.

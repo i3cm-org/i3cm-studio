@@ -76,11 +76,11 @@ install over it; there is nothing to migrate.
 volume together. Kernel 0.13.0-alpha.1 is a pre-release with no way back to 0.12 once it has started
 on a database: going back means restoring that backup. Read its upgrade notes.
 Then upgrade the kernel to 0.13.0-alpha.1 and install the package over the old one. There is nothing
-to migrate. The same way leads directly to kernel 0.13.0-alpha.3 or later with `0.5.0-pre.3`. The direct way
+to migrate. The same way leads directly to kernel 0.13.0-alpha.3 or 0.13.0-alpha.4 with `0.5.0-pre.3`. The direct way
 from an older studio version was not tried.
 
 **Upgrading from `0.5.0-pre.1` or `0.5.0-pre.2` to `0.5.0-pre.3`:** first the kernel to 0.13.0-alpha.3 or
-later, then install the package over the old one. There is nothing to migrate.
+0.13.0-alpha.4, then install the package over the old one. There is nothing to migrate.
 
 From `0.5.0-pre.1` on the studio has an account of its own, `studio:system`. The module sync after
 the next start creates it in every tenant where the studio is active, with the profile

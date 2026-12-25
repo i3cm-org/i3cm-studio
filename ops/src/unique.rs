@@ -110,6 +110,7 @@ mod tests {
     struct Fake {
         files: Vec<(&'static str, &'static str, Option<&'static str>)>,
         broken: Option<&'static str>,
+        gets: Cell<usize>,
         queries: Cell<usize>,
     }
 
@@ -118,6 +119,7 @@ mod tests {
             Fake {
                 files: files.to_vec(),
                 broken: None,
+                gets: Cell::new(0),
                 queries: Cell::new(0),
             }
         }
@@ -130,6 +132,7 @@ mod tests {
 
     impl Reader for Fake {
         fn get(&self, id: &str) -> Result<String, String> {
+            self.gets.set(self.gets.get() + 1);
             if self.broken == Some(id) {
                 return Err(json!({ "error_id": "internal" }).to_string());
             }
@@ -195,6 +198,8 @@ mod tests {
         assert_eq!(check(&fake, T, &ids), Ok(()));
         // three pages of one file each for module.ts, one for index.ts
         assert_eq!(fake.queries.get(), 4);
+        // only the changed files are read one by one, not the files found
+        assert_eq!(fake.gets.get(), ids.len());
     }
 
     #[test]

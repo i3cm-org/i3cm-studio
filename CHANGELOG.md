@@ -16,7 +16,7 @@ production.**
   modules it could run into the kernel's limit of 10 s and fail with `module.timeout`. What is
   refused does not change.
 - **Docs:** the limit of 1 MiB per file for `i3cm studio load` applies only to the local tool of
-  kernels up to 0.13.0-alpha.1.
+  kernels up to 0.13.0-alpha.1; later ones take files up to 64 MiB.
 - **Upgrading from `0.5.0-pre.2`:** install over it; there is nothing to migrate.
 
 ## 0.5.0-pre.2 — 2026-12-25
