@@ -583,7 +583,8 @@ export class StudioWorkbench extends I3cmElement {
       const id = r.created?.m;
       if (!id) throw new Error(this.tx("studio-wb-created-nothing"));
       // the module exists from here on, so it stays in the picker even if opening it fails
-      this.select.append(el("option", { value: id }, name));
+      const next = [...this.select.children].find((o) => (o.textContent ?? "").localeCompare(name) > 0) ?? null;
+      this.select.insertBefore(el("option", { value: id }, name), next);
       this.select.value = id;
       // opening either shows the new module or throws, so module.ts lands only in it
       await this.open(id, true);

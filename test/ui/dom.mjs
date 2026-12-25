@@ -19,6 +19,12 @@ if (testing) {
   const P = HTMLElement.prototype;
   P.hasAttribute ??= function (k) { return this.attributes.has(k); };
   P.removeAttribute ??= function (k) { this.attributes.delete(k); };
+  P.insertBefore ??= function (e, next) {
+    const all = [...this.children];
+    all.splice(next ? all.indexOf(next) : all.length, 0, e);
+    this.replaceChildren(...all);
+    return e;
+  };
   P.focus ??= function () {};
   P.setSelectionRange ??= function () {};
   // form fields start empty, as in a browser (the editor reads its textarea before setting it)

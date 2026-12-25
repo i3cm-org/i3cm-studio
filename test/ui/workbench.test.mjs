@@ -173,6 +173,7 @@ test("a new module gets a checked name, the room studio and a first module.ts", 
   assert.deepEqual(content, { op: "content", id: "f", mediaType: "text/plain", filename: "module.ts", ticket: "tk_1" });
   assert.match(texts[0], /name: "loans"/);
   assert.equal(wb.container.id, "m2");
+  assert.deepEqual([...wb.select.children].map((o) => o.textContent), ["lend", "loans"]);
   assert.ok(wb.files.some((f) => f.path === "module.ts" && f.id === "f9"));
 });
 
@@ -255,9 +256,14 @@ for (const [errorId, words] of [["lock.held", "locked by someone else"], ["objec
 }
 
 test("the picker lists the modules by name and opens the first", { skip }, async () => {
-  const { wb } = await open({ ...moduleRoutes({ files: FILES }), [LIST]: { body: [{ id: "z", displayName: "zoo" }, { id: "m", displayName: "lend" }] } });
-  assert.deepEqual([...wb.select.options ?? wb.select.children].map((o) => o.textContent), ["lend", "zoo"]);
+  const { wb } = await open({ ...moduleRoutes({ files: FILES }), [LIST]: { body: [{ id: "a", displayName: "zoo" }, { id: "m", displayName: "lend" }] } });
+  assert.deepEqual([...wb.select.children].map((o) => o.textContent), ["lend", "zoo"]);
   assert.equal(wb.container.id, "m");
+  // a new module takes its place in the order
+  wb.api = fakeApi({ ...uploadRoutes(), "GET /v1/rooms": { body: { studio: "r-studio" } }, "POST /v1/orders": { body: { created: { m: "b" } } } });
+  wb.ask = () => "mine";
+  await wb.newModule();
+  assert.deepEqual([...wb.select.children].map((o) => o.textContent), ["lend", "mine", "zoo"]);
 });
 
 test("a lock on the module names the module on saving, though the server also names the file", { skip }, async () => {
@@ -298,6 +304,15 @@ test("lock.held on deleting names the file and keeps it", { skip }, async () => 
   wb.api = fakeApi({ "POST /v1/orders": { status: 409, body: { error_id: "lock.held", description: "locked", params: {} } } });
   await wb.deleteFile();
   assert.equal(wb.state.textContent, "module.ts: locked by someone else (lock.held); nothing was changed.");
+  assert.equal(wb.files.length, 2);
+});
+
+test("a lock on the module names the module on deleting", { skip }, async () => {
+  const { wb } = await open(moduleRoutes({ files: FILES }));
+  wb.confirmed = () => true;
+  wb.api = fakeApi({ "POST /v1/orders": { status: 409, body: { error_id: "lock.held", description: "locked", params: { id: "m", part: "f1" } } } });
+  await wb.deleteFile();
+  assert.equal(wb.state.textContent, "Module lend: locked by someone else (lock.held); nothing was changed.");
   assert.equal(wb.files.length, 2);
 });
 
