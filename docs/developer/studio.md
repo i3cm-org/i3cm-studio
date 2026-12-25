@@ -18,8 +18,8 @@ is written in a classic IDE; the local `i3cm` program creates scaffolds for it.
   repository (below).
 - A module repository: a directory with `i3cm/module.ts`.
 
-This page describes the package `0.5.0-pre.1`, a pre-release built for kernel 0.13.0-alpha.1;
-kernels before 0.13 refuse it. Where `0.3.1` on kernel 0.12.0 behaves differently, the page says so.
+This page describes the package `0.5.0-pre.2`, a pre-release built for kernel 0.13.0-alpha.2;
+older kernels refuse it. Where `0.3.1` on kernel 0.12.0 behaves differently, the page says so.
 
 **`0.3.1` on kernel 0.12.0:** `i3cm studio load` with new files (always the case on the first
 `load` of a module) needs an account with the guardian role, such as `base:admin`, because that

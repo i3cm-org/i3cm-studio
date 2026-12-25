@@ -1,5 +1,5 @@
 // Copy of wit/compat/module-0.6.6.wit from i3cm-org/i3cm-base, unchanged from the line `package`
-// on. Taken at tag v0.11.1; checked against tag v0.13.0-alpha.1, which keeps this
+// on. Taken at tag v0.11.1; checked against tag v0.13.0-alpha.2, which keeps this
 // world for modules built against it. The CI compares this copy with the kernel's file at `kernel-ref`.
 
 package i3cm:module@0.6.6;

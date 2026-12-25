@@ -22,7 +22,7 @@ jobs:
       tag-runner: github                 # tag builds on GitHub-hosted runners
       rust-toolchain: stable
       typecat: true
-      kernel-ref: 23e7b31911cf440976d750b2e1d9bc7f9baabc55   # until the next kernel tag: the kernel commit that brings page icons
+      kernel-ref: v0.13.0-alpha.2
       # structure of the repository, the catalog part built with the kernel's typecat, and the
       # browser code against the kernel's frame (its ui/ directory, its components and test DOM)
       lint-command: >-
