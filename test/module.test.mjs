@@ -19,24 +19,24 @@ const ftl = { de: read("i18n/de.ftl"), en: read("i18n/en.ftl") };
 const classes = [...types.matchAll(/export class (\w+)/g)].map((m) => `studio:${m[1]}`);
 const keys = (text) => [...text.matchAll(/^([a-zA-Z][\w-]*)\s*=/gm)].map((m) => m[1]).sort();
 
-test("the module is studio, active by itself in development tenants only, for kernel 0.13.0 and later", () => {
-  assert.match(moduleTs, /export const module = \{ name: "studio", requires: \["base"\], mandatory: "development", developmentOnly: true, minKernel: "0\.13\.0" \}/);
+test("the module is studio, active by itself in development tenants only, for kernel 0.13.0-alpha.3 and later", () => {
+  assert.match(moduleTs, /export const module = \{ name: "studio", requires: \["base"\], mandatory: "development", developmentOnly: true, minKernel: "0\.13\.0-alpha\.3" \}/);
   // never `mandatory: true`: that would make the studio active in every tenant
   assert.doesNotMatch(moduleTs, /mandatory:\s*true/);
   assert.match(moduleTs, /rooms: string\[\] = \["studio"\]/);
 });
 
 test("the page main is declared for holders of a profile of the studio, with its title in both languages", () => {
-  assert.match(moduleTs, /\{ name: "main", level: "work", title: "Studio", titleKey: "studio-page-main", requires: \{ profiles: \["studio:viewer"\] \} \}/);
+  assert.match(moduleTs, /\{ name: "main", level: "work", title: "Studio", titleKey: "studio-page-main", icon: "studio\.svg", requires: \{ profiles: \["studio:viewer"\] \} \}/);
   assert.equal([...moduleTs.matchAll(/\bname: "(\w+)", level:/g)].length, 1, "one page");
   for (const lang of ["de", "en"]) assert.match(ftl[lang], /^studio-page-main = \S/m, lang);
   assert.match(ui, /<template data-page="studio" data-name="main" data-title="Studio" data-title-key="studio-page-main">/);
 });
 
-test("the module has a start color and two icons, given in the aspect and weighted at the types", () => {
+test("the module has a start color and three icons: one for the page, two given in the aspect and weighted at the types", () => {
   assert.match(moduleTs, /export const color: ColorDef = \{ start: \d+ \};/);
   const icons = readdirSync(new URL("i3cm/ui/icons/", repo)).sort();
-  assert.deepEqual(icons, ["module-source.svg", "source-file.svg"]);
+  assert.deepEqual(icons, ["module-source.svg", "source-file.svg", "studio.svg"]);
   assert.match(aspects, /icons: \{ "studio:ModuleSource": "module-source\.svg", "studio:SourceFile": "source-file\.svg" \}/);
   assert.match(types, /@iconWeight\(100\)\s+export class ModuleSource/);
   assert.match(types, /@iconWeight\(50\) @hasContent\(\)\s+export class SourceFile/);
@@ -202,7 +202,7 @@ test("the catalog names the page, color, icons, icon weights and the development
   // exactly the word: a typecat that turned it into true would make the studio active in every tenant
   assert.equal(m.mandatory, "development");
   assert.equal(m.developmentOnly, true);
-  assert.equal(m.minKernel, "0.13.0");
+  assert.equal(m.minKernel, "0.13.0-alpha.3");
   // one run per transaction, reading as the carrier, whose profile is not offered for people
   assert.deepEqual(m.carriers.map((c) => c.profiles.map((p) => p.replace(/^studio:/, ""))), [["checker"]]);
   const checker = m.profiles.find((p) => p.name === "studio:checker");
@@ -213,9 +213,9 @@ test("the catalog names the page, color, icons, icon weights and the development
   assert.equal(unique.length, 1);
   assert.equal(unique[0].phase, "transaction");
   assert.deepEqual(unique[0].on, ["create", "update", "attach", "link"]);
-  assert.deepEqual(m.pages, [{ name: "main", level: "work", title: "Studio", titleKey: "studio-page-main", requires: { profiles: ["studio:viewer"] } }]);
+  assert.deepEqual(m.pages, [{ name: "main", level: "work", title: "Studio", titleKey: "studio-page-main", icon: "studio.svg", requires: { profiles: ["studio:viewer"] } }]);
   assert.deepEqual(m.color, { start: 15 });
-  assert.deepEqual(Object.keys(m.icons).sort(), ["module-source.svg", "source-file.svg"]);
+  assert.deepEqual(Object.keys(m.icons).sort(), ["module-source.svg", "source-file.svg", "studio.svg"]);
   assert.equal(m.ui, "studio.js");
   const aspect = m.aspects.find((a) => a.name.endsWith("sources"));
   assert.deepEqual(aspect.icons, { "studio:ModuleSource": "module-source.svg", "studio:SourceFile": "source-file.svg" });
@@ -238,11 +238,30 @@ test("the browser code compiles strictly and stays in the module's namespace; fo
   assert.ok(ids.includes("ui.import foreign-import.js"), ids.join(", "));
 });
 
-test("both icons pass the kernel's icon check; an icon with a script is refused", { skip: typecatSkip }, async () => {
+test("the icons pass the kernel's icon check; an icon with a script is refused", { skip: typecatSkip }, async () => {
   const { checkSvg } = await typecat("icons.mjs");
-  for (const f of ["module-source.svg", "source-file.svg"]) assert.deepEqual(checkSvg(read(`ui/icons/${f}`)), [], f);
+  for (const f of ["module-source.svg", "source-file.svg", "studio.svg"]) assert.deepEqual(checkSvg(read(`ui/icons/${f}`)), [], f);
   const bad = checkSvg(readRepo("test/ui/bad/script.svg"));
   assert.ok(bad.some((i) => i.error_id === "icon.element" && i.severity === "error"), JSON.stringify(bad));
+});
+
+test("a work page without its icon, or without the file of it, is refused", { skip: typecatSkip }, async () => {
+  const { buildCatalog } = await typecat("typecat.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "studio-icon-"));
+  try {
+    cpSync(fileURLToPath(new URL("i3cm/", repo)), join(dir, "i3cm"), { recursive: true });
+    const ts = join(dir, "i3cm", "module.ts");
+    writeFileSync(ts, readFileSync(ts, "utf8").replace(' icon: "studio.svg",', ""));
+    const issues = [];
+    buildCatalog(kernelTypes, { modules: [dir], issues });
+    assert.ok(issues.some((i) => i.error_id === "page.no_icon"), issues.map((i) => i.error_id).join(", "));
+    // a name without its file
+    cpSync(fileURLToPath(new URL("i3cm/module.ts", repo)), ts);
+    rmSync(join(dir, "i3cm", "ui", "icons", "studio.svg"));
+    const missing = [];
+    buildCatalog(kernelTypes, { modules: [dir], issues: missing });
+    assert.ok(missing.some((i) => i.error_id === "icon.missing"), missing.map((i) => i.error_id).join(", "));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("a declared page without its template is refused", { skip: typecatSkip }, async () => {

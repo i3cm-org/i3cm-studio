@@ -36,11 +36,11 @@ The CI builds the package `studio-<version>.tar.gz` on every version tag, signs 
 organization's module signing key (`studio-<version>.tar.gz.sig`) and publishes both as a release
 of this repository; a tag with a pre-release part, such as `v0.4.0-pre.1`, as a pre-release.
 `0.3.1` is the first signed and published package; `0.3.0` was built unsigned and has no published
-package. Kernel 0.13.0-alpha.1 does not bundle the studio yet: download both files of the release and
+package. Kernel 0.13.0-alpha.3 does not bundle the studio yet: download both files of the release and
 install them on the host of the main container, with the same modules directory as the server:
 
 ```sh
-i3cm-server module install studio-0.5.0-pre.1.tar.gz      # signature read from the .sig file
+i3cm-server module install studio-0.5.0-pre.2.tar.gz      # signature read from the .sig file
 ```
 
 The kernel (from 0.12.4 on) trusts the organization's key out of the box. The module is in force after the next
@@ -53,33 +53,40 @@ documentation for installing a package you have (on a development instance it na
 Once a release is listed in the module registry, `i3cm-server module install studio@<version>
 --registry <url>` installs it with checksum and signature from there.
 
-**Kernel version.** `0.5.0-pre.1` is built for kernel 0.13.0-alpha.1 and names 0.13.0 as its smallest
-kernel (`minKernel`; a pre-release of a kernel counts as its release). For kernel 0.12.6 and later
+**Kernel version.** `0.5.0-pre.2` is built for kernel 0.13.0-alpha.3 and names it as its smallest
+kernel (`minKernel`). For kernel 0.13.0-alpha.1 there is `0.5.0-pre.1`. For kernel 0.12.6 and later
 0.12 versions there is `0.4.0-pre.4`. **Do not install a studio package on a kernel older than it
-names.** Kernels from 0.12.2 on refuse it
-(`module.kernel_too_old`) and leave it out at start if its files are there anyway; kernels before
-0.12.2 refuse it as well, because they read `mandatory` only as true or false, and do not start
-with its files in the modules directory. Before going back to an older kernel, remove the studio
-from the modules directory. `0.3.1` is built for kernel 0.12.0 and names no smallest kernel
-([CHANGELOG.md](../../CHANGELOG.md) lists the kernel of every version).
+names.** Kernels from 0.12.2 on refuse it (`module.kernel_too_old`; those up to 0.13.0-alpha.1 refuse
+`0.5.0-pre.2` with `module.bad_part`, because they cannot read a pre-release as the smallest kernel) and leave it out at start if its
+files are there anyway; kernels before 0.12.2 refuse it as well, because they read `mandatory` only
+as true or false, and do not start with its files in the modules directory. Before going back to an
+older kernel within 0.12, remove the studio from the modules directory. `0.3.1` is built for kernel
+0.12.0 and names no smallest kernel ([CHANGELOG.md](../../CHANGELOG.md) lists the kernel of every version).
 
-**`0.5.0-pre.1` is a pre-release, not for production.** It is published to try the studio on
+**`0.5.0-pre.2` is a pre-release, not for production.** It is published to try the studio on
 kernel 0.13.
 
 **Upgrading from `0.3.1`:** first the kernel to 0.12.6, then install `0.4.0-pre.4` over the
-studio. Types, profiles, hooks and the room are unchanged; existing modules, files and
-assignments stay as they are. After the next start the studio is active in every development
+studio. Attributes, profiles, hooks and the room are unchanged, and both types can no longer be
+frozen; existing modules, files and assignments stay as they are. After the next start the studio is active in every development
 tenant, also where it was never activated. **Upgrading from `0.3.0`** to `0.3.1` on kernel 0.12.0:
 install over it; there is nothing to migrate.
 
-**Upgrading from `0.4.0-pre.4` to `0.5.0-pre.1`:** take a backup first. Kernel 0.13.0-alpha.1 is a
-pre-release with no way back to 0.12 once it has started on a database; read its upgrade notes. Then
-upgrade the kernel to 0.13.0-alpha.1 and install the package over the old one. There is nothing to
-migrate. The direct way from an older studio version was not tried.
+**Upgrading from `0.4.0-pre.4` to `0.5.0-pre.1`:** take a backup first, database and modules
+volume together. Kernel 0.13.0-alpha.1 is a pre-release with no way back to 0.12 once it has started
+on a database: going back means restoring that backup. Read its upgrade notes.
+Then upgrade the kernel to 0.13.0-alpha.1 and install the package over the old one. There is nothing
+to migrate. The same way leads directly to kernel 0.13.0-alpha.3 with `0.5.0-pre.2`. The direct way
+from an older studio version was not tried.
+
+**Upgrading from `0.5.0-pre.1` to `0.5.0-pre.2`:** first the kernel to 0.13.0-alpha.3, then install the
+package over the old one. There is nothing to migrate.
 
 From `0.5.0-pre.1` on the studio has an account of its own, `studio:system`. The module sync after
-the next start creates it in every tenant where the studio is active, with the profile `studio:checker`: it reads sources in every room and writes
-nothing. The kernel lists this right at the root room among the rights a module brings.
+the next start creates it in every tenant where the studio is active, with the profile
+`studio:checker`: it reads sources from the root room down and writes nothing (what it cannot see is
+listed under [Operations and hooks](../developer/operations-and-hooks.md)). The kernel lists this
+right at the root room among the rights a module brings.
 
 ## Source check
 

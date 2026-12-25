@@ -53,12 +53,14 @@ The delivery comes in this order, each step a working state of its own:
 
 - Kernel and studio release independently; the kernel image pins a studio package.
 - The kernel must offer what the module's browser code needs from the frame.
-- Until `0.4.0`, [0007](0007-workbench-as-kernel-component.md) stays in force for `0.3.x`; with
-  `0.4.0` it is superseded by this record.
-- The documentation of `i3cm studio` stays with the command in the kernel.
+- Until a kernel image bundles the studio, [0007](0007-workbench-as-kernel-component.md) stays in
+  force for `0.3.x`; then it is superseded by this record.
+- The documentation of `i3cm studio` stays with the command in the kernel; the command is part of
+  kernel 0.13 as well.
 - State of the delivery: step 1 is `0.3.1`. Step 2 is in kernel 0.12.2: the frame exports the
   helpers for tool pages from `@i3cm/ui` and types its three components, at most 2 source checks
   run at a time per tenant, and a module can be mandatory in development tenants only and name its
   smallest kernel. The pre-release `0.4.0-pre.1`, built for kernel 0.12.6, brings the workbench as
   the module's code and is active by itself in development tenants; it is still installed by hand.
-  Step 3 is complete once a kernel image bundles `0.4.0`.
+  `0.5.0-pre.1` followed for kernel 0.13.0-alpha.1, `0.5.0-pre.2` for 0.13.0-alpha.3; there was no release `0.4.0`. Step 3 is complete
+  once a kernel image bundles the studio.

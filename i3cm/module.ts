@@ -5,7 +5,7 @@ import type { ProfileDef, CarrierDef, OperationDef, HookDef, PageDef, ColorDef }
  * tenant and in no other tenant (`mandatory: "development"` needs `developmentOnly: true` beside it);
  * kernels older than `minKernel` refuse the package.
  */
-export const module = { name: "studio", requires: ["base"], mandatory: "development", developmentOnly: true, minKernel: "0.13.0" };
+export const module = { name: "studio", requires: ["base"], mandatory: "development", developmentOnly: true, minKernel: "0.13.0-alpha.3" };
 export const rooms: string[] = ["studio"];
 /** The start number in the tenant's color scheme. */
 export const color: ColorDef = { start: 15 };
@@ -14,7 +14,7 @@ export const profiles: ProfileDef[] = [
     { sign: "+", art: ["read"], types: ["studio:ModuleSource", "studio:SourceFile"], room: "studio" } ] },
   { name: "developer", includes: ["studio:viewer"], rights: [
     { sign: "+", art: ["write", "create", "delete"], types: ["studio:ModuleSource", "studio:SourceFile"], room: "studio" } ] },
-  /** For the module's carrier only: reads sources in every room, so the check of paths sees them all. */
+  /** For the module's carrier only: reads sources from the root room down, for the check of paths. */
   { name: "checker", assign: "account", rights: [
     { sign: "+", art: ["read"], types: ["studio:ModuleSource", "studio:SourceFile"], room: "root" } ] },
 ];
@@ -23,7 +23,7 @@ export const carriers: CarrierDef[] = [ { name: "system", profiles: ["checker"] 
 
 /** The workbench, for whoever holds a profile of the studio (`developer` includes `viewer`). */
 export const pages: PageDef[] = [
-  { name: "main", level: "work", title: "Studio", titleKey: "studio-page-main", requires: { profiles: ["studio:viewer"] } },
+  { name: "main", level: "work", title: "Studio", titleKey: "studio-page-main", icon: "studio.svg", requires: { profiles: ["studio:viewer"] } },
 ];
 
 /** Code in ops/: the path of a source file is a path inside i3cm/, and unique within its module. */

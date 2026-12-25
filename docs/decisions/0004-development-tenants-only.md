@@ -35,4 +35,4 @@ the server. That belongs where modules are written, not where a business works.
   later) activates it by itself in every development tenant, also in one switched later, and
   never in other tenants; `developmentOnly: true` stays beside it, as the kernel requires. Until
   then (`0.3.x`) it was activated by hand. The package is still installed by hand until a kernel
-  image bundles it (planned with `0.4.0`).
+  image bundles it (planned).

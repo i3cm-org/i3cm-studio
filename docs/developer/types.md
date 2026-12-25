@@ -62,8 +62,9 @@ source of `0.3.1`, and the marker of `0.4.0-pre.1` does not undo that. See
 
 ## Icons
 
-`i3cm/ui/icons/` holds two icons, `module-source.svg` and `source-file.svg`: plain vector shapes
-drawn only in `currentColor`, so the frame gives them the color of the text. The aspect
+`i3cm/ui/icons/` holds three icons, `module-source.svg` and `source-file.svg` for the two types and
+`studio.svg` for the page `main` (`icon` in `i3cm/module.ts`; for its row in the sidebar planned for
+kernel 0.13): plain vector shapes drawn only in `currentColor`, so the frame gives them the color of the text. The aspect
 `studio:sources` names them for its two types (`icons`, below), and `@iconWeight` orders the icons
 of an object, highest first: a module (100) before a file (50). The kernel's `typecat` checks the
 files and carries them in the catalog and the package. Kernel 0.12.6 shows the icons of an aspect
@@ -96,7 +97,7 @@ Activation creates the room `studio`. The profiles of the module grant their rig
 ## Module, color and page
 
 `i3cm/module.ts` declares the module with `mandatory: "development"`, `developmentOnly: true` and
-`minKernel: "0.13.0"` (active by itself in every development tenant and nowhere else; refused by
+`minKernel: "0.13.0-alpha.3"` (active by itself in every development tenant and nowhere else; refused by
 older kernels), the room `studio`, the two profiles for people, the profile and
 the carrier of the path check, the start number 15 in the tenant's color
 scheme (`color`) and one page:

@@ -1,7 +1,5 @@
 # i3cm-studio
 
-Due to limitations in my Claude plan, work on the next milestone is paused: this repo contains the current implementation plus the spec and decisions for the next milestone; its implementation will be delivered soon.
-
 **i3cm brings agentic work to systems of record.** AI agents are fast, flexible and productive. Business software has to be traceable, true to its data and reliable. i3cm joins the two. Every change is a transaction and creates a new version, nothing is overwritten, and every state can be traced and restored. That makes it safe to let agents work directly on the data a business depends on. The same base scales from one person's knowledge store to replacing an ERP.
 
 **Agents work the way they already do.** Today's agents are at home with Unix tools and file systems: `ls`, `cat`, `grep`, `find`, editors and pipes. i3cm meets them there instead of inventing a protocol of their own. The data appears as a file system, and Unix tools read and write it, with the same rights and the same versioning as the API. Agents need no adapter and no training on a new interface, so they work at full speed; our current tests confirm this.
@@ -39,8 +37,8 @@ WebAssembly): two hooks that keep the path of a source file inside `i3cm/` and u
 module. The general building blocks (editor, diagram, issue list), the source check and the
 `i3cm studio` / `i3cm scaffold` commands belong to the i3cm kernel.
 
-Version: `0.5.0-pre.1`, a pre-release built for kernel 0.13.0-alpha.1 and refused by kernels before
-0.13; not for production. The last release is `0.3.1`, built for kernel 0.12.0. The module counts its
+Version: `0.5.0-pre.2`, a pre-release built for kernel 0.13.0-alpha.3 and refused by older
+kernels; not for production. The last release is `0.3.1`, built for kernel 0.12.0. The module counts its
 versions on its own; [CHANGELOG.md](CHANGELOG.md) names the kernel each version is built for and
 its known limits.
 
