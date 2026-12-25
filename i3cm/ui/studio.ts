@@ -531,16 +531,26 @@ export class StudioWorkbench extends I3cmElement {
     if (place.line) this.editor.reveal(place.line, place.column || 1);
   }
 
+  /** Whether someone else has the whole module locked. Such a lock covers its files too, and the
+   *  server's `lock.held` may then name either of them. */
+  async moduleLocked(id: string): Promise<boolean> {
+    try {
+      const r = await this.json<{ locks?: Array<{ mode: string; scope: string; mine: boolean }> }>(`/v1/objects/${id}/locks`);
+      return (r.locks ?? []).some((l) => !l.mine && l.scope === "all" && l.mode !== "delete");
+    } catch { return false; }
+  }
+
   /** The message of an order's error; for a lock or a frozen object, with the paths of the files the
-   *  server names (all of `files` if it names none), or with the module if that is what it names. */
-  fileError(e: unknown, files: WbFile[]): string {
+   *  server names (all of `files` if it names none), or with the module if that is what is locked. */
+  async fileError(e: unknown, files: WbFile[]): Promise<string> {
     if (e instanceof ApiError && e.error_id && FILE_ERRORS.includes(e.error_id)) {
       const ids = Object.values(e.params ?? {}).filter((v): v is string => typeof v === "string");
       const named = files.filter((f) => ids.includes(f.id));
-      // `id` is the locked object: a lock on the module also stops its files, and the file asked for
-      // is then only the `part`; linking a new file to its module needs the module as well
-      const whole = this.container != null && (e.params?.id === this.container.id || (!named.length && ids.includes(this.container.id)));
-      const paths = whole ? `${this.tx("studio-wb-module")} ${this.container?.name}` : (named.length ? named : files).map((f) => f.path).join(", ");
+      // linking a new file to its module needs the module as well: then the server names the module
+      const module = this.container;
+      const whole = module != null && (e.params?.id === module.id || (!named.length && ids.includes(module.id))
+        || (e.error_id === "lock.held" && await this.moduleLocked(module.id)));
+      const paths = whole ? `${this.tx("studio-wb-module")} ${module.name}` : (named.length ? named : files).map((f) => f.path).join(", ");
       if (!paths) return message(e);
       const keys: Record<string, string> = { "lock.held": "studio-wb-lock-held", "object.frozen": "studio-wb-frozen" };
       const key = keys[e.error_id] ?? "";
@@ -564,7 +574,7 @@ export class StudioWorkbench extends I3cmElement {
       this.fillFiles();
     } catch (e) {
       const known = e instanceof ApiError && e.error_id != null && FILE_ERRORS.includes(e.error_id);
-      this.state.textContent = known ? this.fileError(e, dirty) : this.tx("studio-wb-save-failed", { message: message(e) });
+      this.state.textContent = known ? await this.fileError(e, dirty) : this.tx("studio-wb-save-failed", { message: message(e) });
     }
   }
 
@@ -600,7 +610,7 @@ export class StudioWorkbench extends I3cmElement {
     // the same rule as the server and i3cm studio: relative, no "..", no hidden or empty parts
     if (!pathOk(path)) { this.state.textContent = this.tx("studio-wb-bad-path", { path }); return; }
     if (this.files.some((f) => f.path === path)) { this.state.textContent = this.tx("studio-wb-exists", { path }); return; }
-    try { await this.createFile(path, ""); } catch (e) { this.state.textContent = this.fileError(e, []); }
+    try { await this.createFile(path, ""); } catch (e) { this.state.textContent = await this.fileError(e, []); }
   }
 
   /** Create a file in the module's room, link it to the module and fill it, in one order. Without a
@@ -631,7 +641,7 @@ export class StudioWorkbench extends I3cmElement {
       this.current = null;
       this.edit(this.files.find((f) => modeOf(f.path) === this.mode) ?? null);
       await this.check();
-    } catch (e) { this.state.textContent = this.fileError(e, [file]); }
+    } catch (e) { this.state.textContent = await this.fileError(e, [file]); }
   }
 
   /** Let the user pick a target in the diagram and insert `name!: Ref<Target, "end">;`. */
