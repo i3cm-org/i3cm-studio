@@ -266,6 +266,21 @@ test("the picker lists the modules by name and opens the first", { skip }, async
   assert.deepEqual(wb.select.choices.map((c) => c.label), ["lend", "mine", "zoo"]);
 });
 
+test("the search field of the pickers speaks the module's texts; leaving the page closes them", { skip }, async () => {
+  const { wb } = await open(moduleRoutes({ files: FILES }));
+  wb.t = (key, args) => (args?.n ? `[${key} ${args.n}]` : `[${key}]`);
+  const { slot } = wb.fileSelect;
+  const count = async (text) => { slot.value = text; await settle(); return slot.count.textContent; };
+  wb.fileSelect.show();
+  // the keys are the frame's English texts: a new wording there must be followed here
+  assert.equal(await count("nothing"), "[studio-wb-no-hits]");
+  assert.equal(await count("loan"), "[studio-wb-hit]");
+  assert.equal(await count("ts"), "[studio-wb-hits 2]");
+  assert.equal(slot.t("Search…"), "[studio-wb-search]");
+  wb.disconnectedCallback();
+  assert.equal(wb.fileSelect.open, false);
+});
+
 test("a lock on the module names the module on saving, though the server also names the file", { skip }, async () => {
   const { wb } = await open(moduleRoutes({ files: FILES }));
   wb.files[1].text = "changed type";

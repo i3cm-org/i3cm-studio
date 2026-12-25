@@ -45,8 +45,8 @@ studio-workbench { display: block; height: 100%; }
   background: var(--colorNeutralBackground1); color: var(--colorNeutralForeground1); max-width: 320px; }
 .studio-wb-pick { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 .studio-wb-pick-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.studio-wb-panel { position: fixed; z-index: 10; width: 320px; padding: 8px; background: var(--colorNeutralBackground1);
-  border: 1px solid var(--colorNeutralStroke1); border-radius: 4px; box-shadow: var(--shadow16); outline: none; }
+.studio-wb-panel { position: fixed; z-index: 10; box-sizing: border-box; width: 320px; padding: 8px; background: var(--colorNeutralBackground1);
+  border: 1px solid var(--colorNeutralStroke1); border-radius: 4px; box-shadow: var(--shadow16); }
 .studio-wb-options { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; }
 .studio-wb-options li { padding: 4px 8px; cursor: pointer; overflow-wrap: anywhere; }
 .studio-wb-options li:hover, .studio-wb-options li:focus { background: var(--colorNeutralBackground1Hover); }
@@ -203,6 +203,7 @@ export class StudioWorkbench extends I3cmElement {
     clearTimeout(this.#retry);
     this.#timer = this.#retry = undefined;
     this.#seq++;
+    for (const p of [this.select, this.fileSelect]) if (p?.open) p.close(false);
     if (typeof window !== "undefined") window.removeEventListener("beforeunload", this.#leave);
   }
 

@@ -12,7 +12,11 @@ interface SearchSlot extends HTMLElement {
   min: number;
   delay: number;
   value: string;
+  report: (count: { n: number }) => void;
 }
+
+/** The width of the open panel (as in the workbench's style) and the height it needs, in pixels. */
+const WIDTH = 320, HEIGHT = 320;
 
 /** The entries whose label contains every word of `text`, in any order and case. */
 export function matching(choices: Choice[], text: string): Choice[] {
@@ -24,7 +28,8 @@ export function matching(choices: Choice[], text: string): Choice[] {
  * The picker. The entries are all here already, so it searches them itself, from the first
  * character on. Choosing calls `onpick` and changes nothing else: the holder sets `value` once the
  * entry is open. Keys: arrow down goes from the field into the list, Enter in the field takes the
- * only hit, Escape clears the text and then closes.
+ * only hit, Escape clears the text and then closes; in the list the arrows, Home and End move, Enter
+ * and the space bar choose.
  */
 export class Picker {
   readonly root: HTMLElement;
@@ -36,12 +41,18 @@ export class Picker {
   readonly #onpick: (id: string) => void;
   #choices: Choice[] = [];
   #value = "";
+  /** The list is being replaced: the focus its entry loses is given back, so it closes nothing. */
+  #rendering = false;
+  /** While open: scrolling or resizing the window would part the panel from its button. */
+  #moved = (ev: Event): void => { if (!(ev.target instanceof Node && this.panel.contains(ev.target))) this.close(false); };
 
   /** `label` names the picker; `t` translates the slot's texts. */
   constructor(label: string, t: (key: string) => string, onpick: (id: string) => void) {
     this.#label = label;
     this.#onpick = onpick;
     this.button = el("button", { type: "button", class: "studio-wb-select studio-wb-pick", "aria-haspopup": "dialog",
+      // the focus stays where it is: a browser that gives a clicked button none would close and open again
+      onmousedown: (ev) => ev.preventDefault(),
       onclick: () => (this.open ? this.close() : this.show()) }) as HTMLButtonElement;
     this.slot = el("base-search-slot", { label }) as SearchSlot;
     this.slot.t = t;
@@ -50,13 +61,12 @@ export class Picker {
     this.slot.search = async (text) => ({ items: this.render(text), more: false });
     this.slot.addEventListener("clear", () => this.render(""));
     this.slot.addEventListener("leave", () => this.close());
-    this.list = el("ul", { class: "studio-wb-options", role: "listbox", "aria-label": label });
-    this.panel = el("div", { class: "studio-wb-panel", role: "dialog", "aria-label": label, tabindex: "-1",
-      onkeydown: (ev) => this.key(ev as KeyboardEvent) }, this.slot, this.list);
+    this.list = el("ul", { class: "studio-wb-options", role: "listbox", "aria-label": label, tabindex: "-1" });
+    this.panel = el("div", { class: "studio-wb-panel", role: "dialog", "aria-label": label, tabindex: "-1" }, this.slot, this.list);
     this.panel.hidden = true;
-    this.root = el("span", { class: "studio-wb-picker",
+    this.root = el("span", { class: "studio-wb-picker", onkeydown: (ev) => this.key(ev as KeyboardEvent),
       // the focus went elsewhere (a click or Tab): close, and leave it there
-      onfocusout: (ev) => { if (this.open && !this.root.contains((ev as FocusEvent).relatedTarget as Node | null)) this.close(false); } },
+      onfocusout: (ev) => { if (this.open && !this.#rendering && !this.root.contains((ev as FocusEvent).relatedTarget as Node | null)) this.close(false); } },
     this.button, this.panel);
     this.face();
   }
@@ -67,7 +77,10 @@ export class Picker {
   set choices(list: Choice[]) {
     this.#choices = [...list].sort((x, y) => x.label.localeCompare(y.label));
     this.face();
-    if (this.open) this.render(this.slot.value);
+    if (!this.open) return;
+    if (!this.#choices.length) { this.close(); return; }
+    const n = this.render(this.slot.value).length;
+    if (this.slot.value.trim()) this.slot.report({ n });
   }
   /** The id of the current entry, empty for none. */
   get value(): string { return this.#value; }
@@ -84,10 +97,15 @@ export class Picker {
   }
 
   show(): void {
-    // fixed to the window, so the columns of the workbench do not cut it off
-    const at = this.button.getBoundingClientRect();
-    this.panel.style.left = `${at.left}px`;
-    this.panel.style.top = `${at.bottom + 2}px`;
+    // fixed to the window, so the columns of the workbench do not cut it off; above the button where
+    // there is more room, and never beyond the right edge
+    const at = this.button.getBoundingClientRect(), { innerWidth: w, innerHeight: h } = globalThis;
+    const above = h - at.bottom < HEIGHT && at.top > h - at.bottom;
+    this.panel.style.left = `${Math.max(0, Math.min(at.left, w - WIDTH - 8))}px`;
+    this.panel.style.top = above ? "auto" : `${at.bottom + 2}px`;
+    this.panel.style.bottom = above ? `${h - at.top + 2}px` : "auto";
+    globalThis.addEventListener?.("scroll", this.#moved, true);
+    globalThis.addEventListener?.("resize", this.#moved);
     this.panel.hidden = false;
     this.slot.value = "";
     this.render("");
@@ -96,6 +114,8 @@ export class Picker {
   }
 
   close(back = true): void {
+    globalThis.removeEventListener?.("scroll", this.#moved, true);
+    globalThis.removeEventListener?.("resize", this.#moved);
     this.panel.hidden = true;
     this.face();
     if (back) this.button.focus();
@@ -103,8 +123,12 @@ export class Picker {
 
   private render(text: string): Choice[] {
     const hits = matching(this.#choices, text);
+    const at = ([...this.list.children] as Element[]).indexOf(document.activeElement as Element);
+    this.#rendering = true;
     this.list.replaceChildren(...hits.map((c) => el("li", { role: "option", tabindex: "-1", "aria-selected": String(c.id === this.#value),
       onclick: () => this.pick(c.id) }, (c.mark ?? "") + c.label)));
+    if (at >= 0) ((this.list.children[Math.min(at, hits.length - 1)] as HTMLElement | undefined) ?? this.slot).focus();
+    this.#rendering = false;
     return hits;
   }
 
@@ -114,16 +138,21 @@ export class Picker {
   }
 
   private key(ev: KeyboardEvent): void {
-    // keys of an input method that is still composing belong to it
-    if (ev.isComposing) return;
+    // keys of an input method that is still composing belong to it (Safari tells it by the key code only)
+    if (!this.open || ev.isComposing || ev.keyCode === 229) return;
     const items = [...this.list.children] as HTMLElement[];
     const at = items.indexOf(ev.target as HTMLElement);
-    if (ev.key === "ArrowDown") { ev.preventDefault(); items[Math.min(at + 1, items.length - 1)]?.focus(); }
-    else if (ev.key === "ArrowUp" && at >= 0) { ev.preventDefault(); (items[at - 1] ?? this.slot).focus(); }
-    else if (ev.key === "Escape" && at >= 0) { ev.preventDefault(); this.close(); }
-    else if (ev.key === "Enter") {
-      const hits = at >= 0 ? [] : matching(this.#choices, this.slot.value);
-      if (at >= 0) { ev.preventDefault(); items[at].click(); } else if (hits.length === 1) { ev.preventDefault(); this.pick(hits[0].id); }
+    const go = (to: HTMLElement | undefined) => { ev.preventDefault(); to?.focus(); };
+    if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); this.close(); }
+    else if (ev.key === "ArrowDown") go(items[Math.min(at + 1, items.length - 1)]);
+    else if (at >= 0) {
+      if (ev.key === "ArrowUp") go(items[at - 1] ?? this.slot);
+      else if (ev.key === "Home") go(items[0]);
+      else if (ev.key === "End") go(items[items.length - 1]);
+      else if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); items[at].click(); }
+    } else if (ev.key === "Enter" && ev.target !== this.button) {
+      const hits = matching(this.#choices, this.slot.value);
+      if (hits.length === 1) { ev.preventDefault(); this.pick(hits[0].id); }
     }
   }
 }
