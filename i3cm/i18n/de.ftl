@@ -17,6 +17,10 @@ studio-page-main = Studio
 # the workbench on the page main
 studio-wb-module = Modul
 studio-wb-file = Datei
+studio-wb-search = Suchen…
+studio-wb-hit = 1 Treffer
+studio-wb-hits = { $n } Treffer
+studio-wb-no-hits = Keine Treffer für „{ $q }“
 studio-wb-types = Typen
 studio-wb-source = Quelltext
 studio-wb-issues = Befunde

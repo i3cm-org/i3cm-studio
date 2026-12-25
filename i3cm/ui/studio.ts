@@ -5,6 +5,7 @@ import { I3cmElement, ApiError, el, packages, fromCheckApi, positionOf, modeOf, 
 import type { BaseCodeEditor, BaseDiagram, BaseIssueList, Issue } from "@i3cm/ui";
 import { locate, contentOp, moduleNameOk, moduleTs, pathOk } from "./sources.ts";
 import type { Source, ContentOp } from "./sources.ts";
+import { Picker } from "./picker.ts";
 
 /** The names of the studio's declarations the workbench works with (see types/sources.ts). */
 export const NAMES = {
@@ -42,6 +43,14 @@ studio-workbench { display: block; height: 100%; }
 .studio-wb-hint:empty { display: none; }
 .studio-wb-select { font: inherit; padding: 4px 6px; border-radius: 4px; border: 1px solid var(--colorNeutralStroke1);
   background: var(--colorNeutralBackground1); color: var(--colorNeutralForeground1); max-width: 320px; }
+.studio-wb-pick { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.studio-wb-pick-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio-wb-panel { position: fixed; z-index: 10; width: 320px; padding: 8px; background: var(--colorNeutralBackground1);
+  border: 1px solid var(--colorNeutralStroke1); border-radius: 4px; box-shadow: var(--shadow16); outline: none; }
+.studio-wb-options { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; }
+.studio-wb-options li { padding: 4px 8px; cursor: pointer; overflow-wrap: anywhere; }
+.studio-wb-options li:hover, .studio-wb-options li:focus { background: var(--colorNeutralBackground1Hover); }
+.studio-wb-options li[aria-selected="true"] { font-weight: var(--fontWeightSemibold); }
 .studio-wb-top, .studio-wb-left, .studio-wb-mid, .studio-wb-right { background: var(--colorNeutralBackground1);
   border-radius: var(--borderRadiusLarge, 6px); box-shadow: var(--shadow2); padding: 8px; min-height: 0; overflow: auto; }
 .studio-wb-cols { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 3fr) minmax(200px, 1.2fr); gap: 8px; min-height: 0; }
@@ -58,6 +67,10 @@ studio-workbench base-code-editor[mode="view"] { --ce-bg: color-mix(in srgb, var
 const EN: Record<string, string> = {
   "studio-wb-module": "Module",
   "studio-wb-file": "File",
+  "studio-wb-search": "Search…",
+  "studio-wb-hit": "1 hit",
+  "studio-wb-hits": "{ $n } hits",
+  "studio-wb-no-hits": "No hits for “{ $q }”",
   "studio-wb-types": "Types",
   "studio-wb-source": "Source",
   "studio-wb-issues": "Issues",
@@ -154,8 +167,8 @@ export class StudioWorkbench extends I3cmElement {
     if (this.isConnected && this.dirtyFiles().length) { ev.preventDefault(); (ev as BeforeUnloadEvent).returnValue = ""; }
   };
 
-  select!: HTMLSelectElement;
-  fileSelect!: HTMLSelectElement;
+  select!: Picker;
+  fileSelect!: Picker;
   modes!: HTMLElement & { activeid?: string };
   diagram!: BaseDiagram;
   editor!: BaseCodeEditor;
@@ -204,11 +217,14 @@ export class StudioWorkbench extends I3cmElement {
     // the style once per document, in the light DOM like the frame's rules (inline styles are allowed by the CSP)
     if (typeof document.getElementById === "function" && document.head && !document.getElementById(STYLE_ID))
       document.head.append(el("style", { id: STYLE_ID }, STYLE));
-    this.select = el("select", { class: "studio-wb-select", "aria-label": this.tx("studio-wb-module"), onchange: () => void this.open(this.select.value).catch((e) => { this.state.textContent = message(e); }) }) as HTMLSelectElement;
+    // the frame's texts for the search field, in the module's words; the frame fills in {n} and {q}
+    const slotText = (s: string): string => ({ "Search…": this.tx("studio-wb-search"), "1 hit": this.tx("studio-wb-hit"),
+      "{n} hits": this.tx("studio-wb-hits", { n: "{n}" }), "No hits for “{q}”": this.tx("studio-wb-no-hits", { q: "{q}" }) })[s] ?? s;
+    this.select = new Picker(this.tx("studio-wb-module"), slotText,
+      (id) => void this.open(id).catch((e) => { this.state.textContent = message(e); }));
     this.diagram = el("base-diagram", { label: this.tx("studio-wb-types") }) as BaseDiagram;
     this.packagesBox = el("div", { class: "studio-wb-packages" });
-    this.fileSelect = el("select", { class: "studio-wb-select", "aria-label": this.tx("studio-wb-file"),
-      onchange: () => this.edit(this.files.find((f) => f.id === this.fileSelect.value) ?? null) }) as HTMLSelectElement;
+    this.fileSelect = new Picker(this.tx("studio-wb-file"), slotText, (id) => this.edit(this.files.find((f) => f.id === id) ?? null));
     this.modes = el("fluent-tablist", { class: "studio-wb-modes", size: "small" },
       el("fluent-tab", { id: "studio-wb-type" }, this.tx("studio-wb-mode-type")),
       el("fluent-tab", { id: "studio-wb-aspect" }, this.tx("studio-wb-mode-aspect")),
@@ -221,13 +237,13 @@ export class StudioWorkbench extends I3cmElement {
     const button = (key: string, fn: () => unknown, title?: string) =>
       el("fluent-button", { size: "small", onclick: () => void fn(), title: title ?? null }, this.tx(key));
     this.replaceChildren(el("div", { class: "studio-wb" },
-      el("div", { class: "studio-wb-bar" }, el("strong", {}, this.tx("studio-wb-module")), this.select, button("studio-wb-new-module", () => this.newModule()),
+      el("div", { class: "studio-wb-bar" }, el("strong", {}, this.tx("studio-wb-module")), this.select.root, button("studio-wb-new-module", () => this.newModule()),
         el("span", { class: "studio-wb-spacer" }), this.state),
       el("div", { class: "studio-wb-top" }, this.diagram),
       el("div", { class: "studio-wb-cols" },
         el("div", { class: "studio-wb-left" }, this.packagesBox),
         el("div", { class: "studio-wb-mid" },
-          el("div", { class: "studio-wb-bar" }, this.modes, this.fileSelect,
+          el("div", { class: "studio-wb-bar" }, this.modes, this.fileSelect.root,
             button("studio-wb-save", () => this.save(), "Ctrl+S"), button("studio-wb-new-file", () => this.newFile()),
             button("studio-wb-delete-file", () => this.deleteFile()),
             button("studio-wb-set-reference", () => this.setReference(), this.tx("studio-wb-set-reference-title"))),
@@ -305,9 +321,8 @@ export class StudioWorkbench extends I3cmElement {
     try {
       const list = await this.all(`/v1/types/${encodeURIComponent(NAMES.container)}/objects`,
         (page) => `after=${encodeURIComponent(page[page.length - 1].id)}`);
-      list.sort((x, y) => (x.displayName ?? x.id).localeCompare(y.displayName ?? y.id));
-      this.select.replaceChildren(...list.map((o) => el("option", { value: o.id }, o.displayName ?? o.id)));
-      if (list.length) await this.open(list[0].id);
+      this.select.choices = list.map((o) => ({ id: o.id, label: o.displayName ?? o.id }));
+      if (list.length) await this.open(this.select.choices[0].id);
       else { this.state.textContent = this.tx("studio-wb-no-module"); await this.check(); }
     } catch (e) { this.state.textContent = message(e); }
   }
@@ -388,7 +403,8 @@ export class StudioWorkbench extends I3cmElement {
 
   fillFiles(): void {
     const list = this.files.filter((f) => modeOf(f.path) === this.mode);
-    this.fileSelect.replaceChildren(...list.map((f) => el("option", { value: f.id, selected: f === this.current }, f.text !== f.saved ? `● ${f.path}` : f.path)));
+    this.fileSelect.value = this.current?.id ?? "";
+    this.fileSelect.choices = list.map((f) => ({ id: f.id, label: f.path, mark: f.text !== f.saved ? "● " : "" }));
   }
 
   bufferChanged(): void {
@@ -583,8 +599,7 @@ export class StudioWorkbench extends I3cmElement {
       const id = r.created?.m;
       if (!id) throw new Error(this.tx("studio-wb-created-nothing"));
       // the module exists from here on, so it stays in the picker even if opening it fails
-      const next = [...this.select.children].find((o) => (o.textContent ?? "").localeCompare(name) > 0) ?? null;
-      this.select.insertBefore(el("option", { value: id }, name), next);
+      this.select.choices = [...this.select.choices, { id, label: name }];
       this.select.value = id;
       // opening either shows the new module or throws, so module.ts lands only in it
       await this.open(id, true);

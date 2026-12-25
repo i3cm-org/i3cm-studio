@@ -173,7 +173,7 @@ test("a new module gets a checked name, the room studio and a first module.ts", 
   assert.deepEqual(content, { op: "content", id: "f", mediaType: "text/plain", filename: "module.ts", ticket: "tk_1" });
   assert.match(texts[0], /name: "loans"/);
   assert.equal(wb.container.id, "m2");
-  assert.deepEqual([...wb.select.children].map((o) => o.textContent), ["lend", "loans"]);
+  assert.deepEqual(wb.select.choices.map((c) => c.label), ["lend", "loans"]);
   assert.ok(wb.files.some((f) => f.path === "module.ts" && f.id === "f9"));
 });
 
@@ -257,13 +257,13 @@ for (const [errorId, words] of [["lock.held", "locked by someone else"], ["objec
 
 test("the picker lists the modules by name and opens the first", { skip }, async () => {
   const { wb } = await open({ ...moduleRoutes({ files: FILES }), [LIST]: { body: [{ id: "a", displayName: "zoo" }, { id: "m", displayName: "lend" }] } });
-  assert.deepEqual([...wb.select.children].map((o) => o.textContent), ["lend", "zoo"]);
+  assert.deepEqual(wb.select.choices.map((c) => c.label), ["lend", "zoo"]);
   assert.equal(wb.container.id, "m");
   // a new module takes its place in the order
   wb.api = fakeApi({ ...uploadRoutes(), "GET /v1/rooms": { body: { studio: "r-studio" } }, "POST /v1/orders": { body: { created: { m: "b" } } } });
   wb.ask = () => "mine";
   await wb.newModule();
-  assert.deepEqual([...wb.select.children].map((o) => o.textContent), ["lend", "mine", "zoo"]);
+  assert.deepEqual(wb.select.choices.map((c) => c.label), ["lend", "mine", "zoo"]);
 });
 
 test("a lock on the module names the module on saving, though the server also names the file", { skip }, async () => {

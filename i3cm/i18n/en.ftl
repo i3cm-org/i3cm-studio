@@ -17,6 +17,10 @@ studio-page-main = Studio
 # the workbench on the page main
 studio-wb-module = Module
 studio-wb-file = File
+studio-wb-search = Search…
+studio-wb-hit = 1 hit
+studio-wb-hits = { $n } hits
+studio-wb-no-hits = No hits for “{ $q }”
 studio-wb-types = Types
 studio-wb-source = Source
 studio-wb-issues = Issues

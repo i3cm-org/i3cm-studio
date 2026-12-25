@@ -5,6 +5,11 @@ not follow the kernel's. Each version names the kernel it is built for; see
 [docs/decisions/0010](docs/decisions/0010-module-versions-count-on-their-own.md) and
 [docs/developer/build-and-test.md](docs/developer/build-and-test.md#kernel-version).
 
+## Unreleased
+
+- **Search in the pickers** of the workbench: the module and the file are chosen from a list with a
+  search field (the frame's `<base-search-slot>`). It finds entries that contain every word typed.
+
 ## 0.5.0-pre.3 — 2026-12-25
 
 Built for kernel 0.13.0-alpha.3 like `0.5.0-pre.2`; older kernels refuse it. **Pre-release, not for
