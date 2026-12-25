@@ -95,16 +95,16 @@ kernel tag or commit in `kernel-ref`, never a branch.
 | `0.3.1` | 0.12.0 (`kernel-ref: v0.12.0`) |
 | `0.4.0-pre.1` to `0.4.0-pre.4` | 0.12.6 (`kernel-ref: v0.12.6`), pre-releases; smallest kernel 0.12.6 |
 | `0.5.0-pre.1` | 0.13.0-alpha.1 (`kernel-ref: v0.13.0-alpha.1`), pre-release; smallest kernel 0.13.0 |
-| `0.5.0-pre.2` | 0.13.0-alpha.2 (`kernel-ref: v0.13.0-alpha.2`), pre-release; smallest kernel 0.13.0-alpha.2 |
+| `0.5.0-pre.2` | 0.13.0-alpha.3 (`kernel-ref: v0.13.0-alpha.3`), pre-release; smallest kernel 0.13.0-alpha.3 |
 
 **Smallest kernel version.** From `0.4.0-pre.1` on the package also names the oldest kernel it runs
 on: `minKernel` in the `module` declaration of `i3cm/module.ts`, which `typecat` copies into the
 catalog part of the package. A kernel older than that refuses to install it. Raise it together with
 `kernel-ref` when the module starts to need something of a newer kernel, at the latest when a
-version is tagged against a newer kernel; `0.5.0-pre.2` names 0.13.0-alpha.2, the
+version is tagged against a newer kernel; `0.5.0-pre.2` names 0.13.0-alpha.3, the
 pre-release it is built and tested against (kernels from 0.12.2 up to 0.13.0-alpha.1 take no pre-release
 part in `minKernel` and refuse the package with `module.bad_part`). A test checks that the catalog carries it.
 
-The module code uses the module world `i3cm:module@0.6.6`. Kernel 0.13.0-alpha.2 keeps this world for
+The module code uses the module world `i3cm:module@0.6.6`. Kernel 0.13.0-alpha.3 keeps this world for
 modules built against it, in `wit/compat/module-0.6.6.wit`; `ops/wit/module.wit` is a copy of that
 file, and a test compares the two.

@@ -5,7 +5,7 @@ import type { ProfileDef, CarrierDef, OperationDef, HookDef, PageDef, ColorDef }
  * tenant and in no other tenant (`mandatory: "development"` needs `developmentOnly: true` beside it);
  * kernels older than `minKernel` refuse the package.
  */
-export const module = { name: "studio", requires: ["base"], mandatory: "development", developmentOnly: true, minKernel: "0.13.0-alpha.2" };
+export const module = { name: "studio", requires: ["base"], mandatory: "development", developmentOnly: true, minKernel: "0.13.0-alpha.3" };
 export const rooms: string[] = ["studio"];
 /** The start number in the tenant's color scheme. */
 export const color: ColorDef = { start: 15 };

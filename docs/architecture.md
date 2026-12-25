@@ -94,7 +94,7 @@ The module declares `mandatory: "development"` and `developmentOnly: true`: the 
 by itself in every development tenant (a new one from its creation, an existing one at the module
 sync after the next start) and in no other tenant, where activating it is refused. Only an
 operator who allows development tenants can create one (see [operator/README.md](operator/README.md)).
-The package names its smallest kernel, `minKernel` `0.13.0-alpha.2`; older kernels refuse it. Up to
+The package names its smallest kernel, `minKernel` `0.13.0-alpha.3`; older kernels refuse it. Up to
 `0.3.1` the studio was activated by hand in a development tenant.
 
 Being active is not being visible: the page `main` is declared for holders of `studio:viewer`
@@ -110,7 +110,7 @@ studio leaves the kernel repository and comes back into the kernel image as a pa
    kernel keeps the general building blocks (editor, diagram, issue list, a source check for
    development tenants that is not tied to the studio's types).
 2. Done with `0.4.0-pre.1`: the studio is active by itself only in development tenants, and never
-   in other tenants. Kernel 0.13.0-alpha.2 does not bundle it yet; the package is installed by hand.
+   in other tenants. Kernel 0.13.0-alpha.3 does not bundle it yet; the package is installed by hand.
 3. The local tool `i3cm studio` stays part of the kernel's program.
 4. Any signed-in account of a development tenant may call the source check (from kernel 0.12.0
    on), and the kernel limits how many checks run at the same time (from kernel 0.12.2 on).
