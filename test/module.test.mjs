@@ -19,8 +19,8 @@ const ftl = { de: read("i18n/de.ftl"), en: read("i18n/en.ftl") };
 const classes = [...types.matchAll(/export class (\w+)/g)].map((m) => `studio:${m[1]}`);
 const keys = (text) => [...text.matchAll(/^([a-zA-Z][\w-]*)\s*=/gm)].map((m) => m[1]).sort();
 
-test("the module is studio, active by itself in development tenants only, for kernel 0.13.0-alpha.5 and later", () => {
-  assert.match(moduleTs, /export const module = \{ name: "studio", requires: \["base"\], mandatory: "development", developmentOnly: true, minKernel: "0\.13\.0-alpha\.5" \}/);
+test("the module is studio, active by itself in development tenants only, for kernel 0.13.0-beta.1 and later", () => {
+  assert.match(moduleTs, /export const module = \{ name: "studio", requires: \["base"\], mandatory: "development", developmentOnly: true, minKernel: "0\.13\.0-beta\.1" \}/);
   // never `mandatory: true`: that would make the studio active in every tenant
   assert.doesNotMatch(moduleTs, /mandatory:\s*true/);
   assert.match(moduleTs, /rooms: string\[\] = \["studio"\]/);
@@ -202,7 +202,7 @@ test("the catalog names the page, color, icons, icon weights and the development
   // exactly the word: a typecat that turned it into true would make the studio active in every tenant
   assert.equal(m.mandatory, "development");
   assert.equal(m.developmentOnly, true);
-  assert.equal(m.minKernel, "0.13.0-alpha.5");
+  assert.equal(m.minKernel, "0.13.0-beta.1");
   // one run per transaction, reading as the carrier, whose profile is not offered for people
   assert.deepEqual(m.carriers.map((c) => c.profiles.map((p) => p.replace(/^studio:/, ""))), [["checker"]]);
   const checker = m.profiles.find((p) => p.name === "studio:checker");

@@ -60,6 +60,14 @@ whole carries it. Neither type uses `@autoFreeze`.
 source of `0.3.1`, and the marker of `0.4.0-pre.1` does not undo that. See
 [decision 0011](../decisions/0011-sources-are-never-frozen.md) for what to do then.
 
+## Never cloned
+
+From `0.5.0-pre.4` on, both types carry `@notClonable` (kernel 0.13.0-beta.1 or later, the first that
+clones objects). A copy of a module would need another name and would no longer belong to its
+repository; a copy of a file would have the path of its original. The kernel refuses to clone
+either with 409 `object.no_clone`. To start from an existing module, copy its repository and load it
+under a new name.
+
 ## Icons
 
 `i3cm/ui/icons/` holds three icons, `module-source.svg` and `source-file.svg` for the two types and
@@ -97,7 +105,7 @@ Activation creates the room `studio`. The profiles of the module grant their rig
 ## Module, color and page
 
 `i3cm/module.ts` declares the module with `mandatory: "development"`, `developmentOnly: true` and
-`minKernel: "0.13.0-alpha.5"` (active by itself in every development tenant and nowhere else; refused by
+`minKernel: "0.13.0-beta.1"` (active by itself in every development tenant and nowhere else; refused by
 older kernels), the room `studio`, the two profiles for people, the profile and
 the carrier of the path check, the start number 15 in the tenant's color
 scheme (`color`) and one page:
