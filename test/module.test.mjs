@@ -90,7 +90,7 @@ test("the page shows the workbench, and the workbench uses the module's type, at
   assert.match(moduleTs, new RegExp(`rooms: string\\[\\] = \\["${name("room")}"\\]`));
   assert.equal(name("check"), "/v1/catalog/check");
   // browser code imports "@i3cm/ui" and its own files only
-  for (const f of ["ui/studio.ts", "ui/sources.ts"])
+  for (const f of ["ui/studio.ts", "ui/sources.ts", "ui/picker.ts"])
     for (const m of read(f).matchAll(/^\s*(?:import|export)\b[^;]*?\bfrom\s+"([^"]+)"/gm)) assert.ok(m[1] === "@i3cm/ui" || /^\.\/[\w-]+\.ts$/.test(m[1]), `${f}: ${m[1]}`);
 });
 
@@ -229,7 +229,7 @@ test("the browser code compiles strictly and stays in the module's namespace; fo
   const { compileUi } = await typecat("ui.mjs");
   const own = compileUi("studio", fileURLToPath(new URL("i3cm/ui/", repo)));
   assert.deepEqual(own.issues, []);
-  assert.deepEqual(own.files.map(([f]) => f).sort(), ["sources.js", "studio.js"]);
+  assert.deepEqual(own.files.map(([f]) => f).sort(), ["picker.js", "sources.js", "studio.js"]);
   // relative imports of .ts files become .js in the package
   assert.match(own.files.find(([f]) => f === "studio.js")[1].toString(), /from "\.\/sources\.js"/);
   const bad = compileUi("studio", fileURLToPath(new URL("test/ui/bad/", repo)));

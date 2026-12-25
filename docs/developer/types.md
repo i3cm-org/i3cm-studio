@@ -123,7 +123,8 @@ export const pages: PageDef[] = [
 
 - `i3cm/ui/studio.ts` is the entry of the module's browser code and defines `<studio-workbench>`;
   `i3cm/ui/sources.ts` holds its helpers without DOM (finding declarations, the content operation,
-  the rules for module names and paths). The workbench knows the studio's names itself
+  the rules for module names and paths), `i3cm/ui/picker.ts` the picker with the search field. The
+  workbench knows the studio's names itself
   (`studio:ModuleSource` with `name`, `studio:SourceFile` with `path`, the reference
   `studio:SourceFile.module` with the end `files`, the room `studio`, the check
   `/v1/catalog/check`); a test holds them against the types above. See

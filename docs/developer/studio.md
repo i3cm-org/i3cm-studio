@@ -118,7 +118,10 @@ The page shows the studio's workbench, `<studio-workbench>`, browser code of thi
   order changed nothing. If the whole module is locked, no file of it can be saved, created or
   deleted, and the workbench names the module if the kernel's answer does (kernels up to
   0.13.0-alpha.4 mostly name the file, which such a lock covers too).
-* **Picker:** lists the modules by name; the page opens with the first.
+* **Pickers:** module and file are chosen from a list sorted by name with a search field, which
+  finds the entries that contain every word typed. Arrow down goes into the list, Enter takes the
+  only hit, Escape clears the text and then closes. The page opens with the first module; the file
+  picker lists the files of the current mode, a ● marks unsaved changes.
 * **Opening a module** reads the module, its files and their contents first and shows them only
   then. If anything fails, the module open before stays open, with its files and unsaved changes,
   and the picker shows it. A file whose content cannot be read is never shown as empty; only a file
