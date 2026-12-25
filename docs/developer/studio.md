@@ -116,7 +116,8 @@ The page shows the studio's workbench, `<studio-workbench>`, browser code of thi
 * **Refused writes:** when the kernel refuses an order because a file is locked by someone else
   (`lock.held`) or frozen (`object.frozen`), the workbench names the file and the reason; the
   order changed nothing. If the whole module is locked, no file of it can be saved, created or
-  deleted, and the workbench names the module.
+  deleted, and the workbench names the module if the kernel's answer does (kernels up to
+  0.13.0-alpha.4 mostly name the file, which such a lock covers too).
 * **Picker:** lists the modules by name; the page opens with the first.
 * **Opening a module** reads the module, its files and their contents first and shows them only
   then. If anything fails, the module open before stays open, with its files and unsaved changes,
