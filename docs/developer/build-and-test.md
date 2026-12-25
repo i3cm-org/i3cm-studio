@@ -102,8 +102,8 @@ on: `minKernel` in the `module` declaration of `i3cm/module.ts`, which `typecat`
 catalog part of the package. A kernel older than that refuses to install it. Raise it together with
 `kernel-ref` when the module starts to need something of a newer kernel, at the latest when a
 version is tagged against a newer kernel; `0.5.0-pre.2` names 0.13.0-alpha.2, the
-pre-release it is built and tested against (kernels before that one take no pre-release part in `minKernel`
-and refuse the package with `module.bad_part`). A test checks that the catalog carries it.
+pre-release it is built and tested against (kernels from 0.12.2 up to 0.13.0-alpha.1 take no pre-release
+part in `minKernel` and refuse the package with `module.bad_part`). A test checks that the catalog carries it.
 
 The module code uses the module world `i3cm:module@0.6.6`. Kernel 0.13.0-alpha.2 keeps this world for
 modules built against it, in `wit/compat/module-0.6.6.wit`; `ops/wit/module.wit` is a copy of that

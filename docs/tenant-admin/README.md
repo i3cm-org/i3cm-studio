@@ -25,7 +25,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" $SERVER/v1/modules/studio/activat
 | `studio:developer` | also `write`, `create` and `delete` on both (includes `studio:viewer`) |
 
 A third profile, `studio:checker`, belongs to the module's own account `studio:system`, which checks
-that paths are unique. It only reads sources, in every room; do not assign it to people.
+that paths are unique. It only reads sources, from the root room down; do not assign it to people.
 
 Give the two profiles to a group or an account. From kernel 0.12.0 on rights act per room, and both
 profiles name the fixed room `studio`. There are two ways to assign them, with the same rights on

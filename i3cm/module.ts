@@ -14,7 +14,7 @@ export const profiles: ProfileDef[] = [
     { sign: "+", art: ["read"], types: ["studio:ModuleSource", "studio:SourceFile"], room: "studio" } ] },
   { name: "developer", includes: ["studio:viewer"], rights: [
     { sign: "+", art: ["write", "create", "delete"], types: ["studio:ModuleSource", "studio:SourceFile"], room: "studio" } ] },
-  /** For the module's carrier only: reads sources in every room, so the check of paths sees them all. */
+  /** For the module's carrier only: reads sources from the root room down, for the check of paths. */
   { name: "checker", assign: "account", rights: [
     { sign: "+", art: ["read"], types: ["studio:ModuleSource", "studio:SourceFile"], room: "root" } ] },
 ];
