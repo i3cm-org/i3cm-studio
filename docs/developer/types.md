@@ -9,7 +9,7 @@ A module under development: the declarative part of one module repository, loade
 development tenant.
 
 ```ts
-@ns("studio") @noFreeze @iconWeight(100)   // see "Never frozen" and "Icons"
+@ns("studio") @noFreeze @notClonable @iconWeight(100)   // see "Never frozen" and "Icons"
 export class ModuleSource {
   @unique name!: string;        // module name, as in i3cm/module.ts
   revision?: string;            // repository state when loaded: `git describe --always --dirty`
@@ -27,7 +27,7 @@ from tags in the module repository.
 One file below `i3cm/` of a module under development.
 
 ```ts
-@ns("studio") @noFreeze @iconWeight(50) @hasContent()
+@ns("studio") @noFreeze @notClonable @iconWeight(50) @hasContent()
 export class SourceFile {
   @partOf module!: Ref<ModuleSource, "files", "0..n">;
   @indexed path!: string;       // relative to i3cm/, e.g. "types/sources.ts"
@@ -97,7 +97,7 @@ Activation creates the room `studio`. The profiles of the module grant their rig
 ## Module, color and page
 
 `i3cm/module.ts` declares the module with `mandatory: "development"`, `developmentOnly: true` and
-`minKernel: "0.13.0-alpha.3"` (active by itself in every development tenant and nowhere else; refused by
+`minKernel: "0.13.0-alpha.5"` (active by itself in every development tenant and nowhere else; refused by
 older kernels), the room `studio`, the two profiles for people, the profile and
 the carrier of the path check, the start number 15 in the tenant's color
 scheme (`color`) and one page:
