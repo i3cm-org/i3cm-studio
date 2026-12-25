@@ -5,13 +5,6 @@ not follow the kernel's. Each version names the kernel it is built for; see
 [docs/decisions/0010](docs/decisions/0010-module-versions-count-on-their-own.md) and
 [docs/developer/build-and-test.md](docs/developer/build-and-test.md#kernel-version).
 
-## Unreleased
-
-- **Lock message:** when someone else has the whole module locked, the workbench names the module
-  on every refused write. In `0.5.0-pre.3` it still named the file in most cases: a lock on a module
-  covers its files too, and the kernel's answer may name either. The workbench now asks for the
-  locks of the module (`GET /v1/objects/{id}/locks`).
-
 ## 0.5.0-pre.3 — 2026-12-25
 
 Built for kernel 0.13.0-alpha.3 like `0.5.0-pre.2`; older kernels refuse it. **Pre-release, not for
@@ -23,7 +16,8 @@ production.**
   modules it could run into the kernel's limit of 10 s and fail with `module.timeout`. What is
   refused does not change.
 - **Lock message:** saving or deleting a file while someone else has its whole module locked names
-  the module if the kernel's answer names it, otherwise the file as before.
+  the module if the kernel's answer names it, otherwise the file as before. Kernels up to
+  0.13.0-alpha.4 mostly name the file.
 - **Module picker** of the workbench: sorted by name.
 - **Title of the aspect:** the tree shows "Module sources" (German "Modulquellen") instead of
   `studio:sources`.

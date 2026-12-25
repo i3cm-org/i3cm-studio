@@ -307,20 +307,6 @@ test("lock.held on deleting names the file and keeps it", { skip }, async () => 
   assert.equal(wb.files.length, 2);
 });
 
-for (const [locks, start] of [
-  [[{ mode: "write", scope: "all", mine: false }], "Module lend: "],
-  [[], "types/loan.ts: "],
-  [[{ mode: "delete", scope: "all", mine: false }], "types/loan.ts: "],
-]) test(`lock.held that names only the file: ${start}with ${locks.length ? `a ${locks[0].mode} lock` : "no lock"} on the module`, { skip }, async () => {
-  const { wb } = await open(moduleRoutes({ files: FILES }));
-  wb.files[1].text = "changed type";
-  wb.api = fakeApi({ ...uploadRoutes(), "GET /v1/objects/m/locks": { body: { locks } },
-    "POST /v1/orders": { status: 409, body: { error_id: "lock.held", description: "locked", params: { id: "f2", holder: "u2" } } } });
-  await wb.save();
-  await settle();
-  assert.equal(wb.state.textContent, `${start}locked by someone else (lock.held); nothing was changed.`);
-});
-
 test("a lock on the module names the module on deleting", { skip }, async () => {
   const { wb } = await open(moduleRoutes({ files: FILES }));
   wb.confirmed = () => true;
