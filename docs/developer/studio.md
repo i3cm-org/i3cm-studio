@@ -158,6 +158,10 @@ i3cm studio save      # files below i3cm/ := tenant (never ops/ or anything outs
   source files in the tenant, and records `git describe --always --dirty` as `revision` (empty
   without git). New files go to the module's room. A new module is created by its first `load`
   (in the room `studio`), or with *New module* in the workbench.
+- **A file something refers to is not deleted** (from kernel 0.13.0-beta.1 on): when a live object, such as
+  a task, refers to a file that `load` or the workbench would delete, the kernel refuses the order with 409
+  `object.referenced`. `load` is one order, so nothing of it is loaded. Remove the reference first
+  (`GET /v1/objects/{id}/blockers` lists what refers to the file), then load again.
 - `save` makes the disk equal to the tenant, only below `i3cm/`: it writes and **deletes** files
   there. It needs the module in the tenant (`load` first).
 - Hidden files and directories (starting with `.`) and `node_modules` are neither loaded nor

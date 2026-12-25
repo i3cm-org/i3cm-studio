@@ -16,6 +16,9 @@ Built for kernel 0.13.0-beta.1; older kernels refuse it (`minKernel` 0.13.0-beta
   search field (the frame's `<base-search-slot>`). It finds entries that contain every word typed.
 - **Lock message:** from this kernel on the workbench names the module when someone else has the
   whole module locked; the kernel's answer then always names it.
+- **Known limit:** the kernel no longer deletes a file a live object refers to, such as a task (409
+  `object.referenced`); `i3cm studio load` then loads nothing. See
+  [docs/developer/studio.md](docs/developer/studio.md).
 - **Upgrading from `0.5.0-pre.3`:** first the kernel to 0.13.0-beta.1, then install over it; there is
   nothing to migrate.
 
