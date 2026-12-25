@@ -20,7 +20,7 @@ const classes = [...types.matchAll(/export class (\w+)/g)].map((m) => `studio:${
 const keys = (text) => [...text.matchAll(/^([a-zA-Z][\w-]*)\s*=/gm)].map((m) => m[1]).sort();
 
 test("the module is studio, active by itself in development tenants only, for kernel 0.13.0-alpha.2 and later", () => {
-  assert.match(moduleTs, /export const module = \{ name: "studio", requires: \["base"\], mandatory: "development", developmentOnly: true, minKernel: "0\.13\.0" \}/);
+  assert.match(moduleTs, /export const module = \{ name: "studio", requires: \["base"\], mandatory: "development", developmentOnly: true, minKernel: "0\.13\.0-alpha\.2" \}/);
   // never `mandatory: true`: that would make the studio active in every tenant
   assert.doesNotMatch(moduleTs, /mandatory:\s*true/);
   assert.match(moduleTs, /rooms: string\[\] = \["studio"\]/);
