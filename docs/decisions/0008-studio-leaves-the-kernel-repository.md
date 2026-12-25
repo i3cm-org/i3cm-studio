@@ -62,5 +62,5 @@ The delivery comes in this order, each step a working state of its own:
   run at a time per tenant, and a module can be mandatory in development tenants only and name its
   smallest kernel. The pre-release `0.4.0-pre.1`, built for kernel 0.12.6, brings the workbench as
   the module's code and is active by itself in development tenants; it is still installed by hand.
-  `0.5.0-pre.1` followed for kernel 0.13.0-alpha.1, `0.5.0-pre.2` for 0.13.0-alpha.3; there was no release `0.4.0`. Step 3 is complete
+  `0.5.0-pre.1` followed for kernel 0.13.0-alpha.1, `0.5.0-pre.2` and `0.5.0-pre.3` for 0.13.0-alpha.3; there was no release `0.4.0`. Step 3 is complete
   once a kernel image bundles the studio.

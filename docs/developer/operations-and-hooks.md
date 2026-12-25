@@ -47,10 +47,11 @@ the content passes without a check.
 
 `checkUnique` runs once at the end of a transaction and gets the list of all files it changed (the
 kernel passes at most 100 per call, and calls again for more). It looks at the end state: for each
-file not deleted it asks for other files with the same `path` (paged) and refuses if one of them
-belongs to the same module. Two files may therefore swap their paths in one order. A file that has
-no module yet is skipped; the check runs again when the file is linked to its module. A change of
-the content alone does not run it.
+path among the files not deleted it asks once for all files with that `path` (paged, with their
+module) and refuses if two of them belong to the same module and one of the two was changed. Two
+files may therefore swap their paths in one order. A file that has no module yet is skipped; the
+check runs again when the file is linked to its module. A change of the content alone does not run
+it.
 
 The hook does not read as the caller but as the module's carrier `studio:system`, whose profile
 `studio:checker` only reads sources, from the root room down. It therefore also finds a file the caller
@@ -82,6 +83,9 @@ An operation name the module does not declare answers `studio.unknown_operation`
 
 ## Known limits
 
+- The check reads all files with the path in the tenant, in every module. Its time therefore grows
+  with the number of modules in the tenant, and it has to end within the kernel's limit for module
+  code (10 s, `module.timeout`).
 - The uniqueness check runs at the end of each order and there is no database constraint behind
   it: two orders running at the same time that add the same path to the same module can both pass.
 
@@ -92,4 +96,4 @@ An operation name the module does not declare answers `studio.unknown_operation`
 - `ops/src/unique.rs`: the check behind `checkUnique`, tested on the host with a stand-in for the
   kernel's connection.
 - `ops/src/lib.rs`: connects the rules to the kernel's interface (`run(conn, op, params)`), reads
-  objects with `get` and other files with `query`.
+  changed files with `get` and all files with a path with `query`.

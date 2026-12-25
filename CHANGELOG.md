@@ -5,6 +5,20 @@ not follow the kernel's. Each version names the kernel it is built for; see
 [docs/decisions/0010](docs/decisions/0010-module-versions-count-on-their-own.md) and
 [docs/developer/build-and-test.md](docs/developer/build-and-test.md#kernel-version).
 
+## 0.5.0-pre.3 — 2026-12-25
+
+Built for kernel 0.13.0-alpha.3 like `0.5.0-pre.2`; older kernels refuse it. **Pre-release, not for
+production.**
+
+- **Faster check of unique paths:** `checkUnique` asks for each path once per call instead of once
+  per changed file, and reads the files with that path in one query instead of one by one. Before,
+  an order that adds a `module.ts` to each of many modules read all of them once per module: with 60
+  modules it could run into the kernel's limit of 10 s and fail with `module.timeout`. What is
+  refused does not change.
+- **Docs:** the limit of 1 MiB per file for `i3cm studio load` applies only to the local tool of
+  kernels up to 0.13.0-alpha.1.
+- **Upgrading from `0.5.0-pre.2`:** install over it; there is nothing to migrate.
+
 ## 0.5.0-pre.2 — 2026-12-25
 
 Built for kernel 0.13.0-alpha.3; older kernels refuse it (`minKernel` 0.13.0-alpha.3). For kernel

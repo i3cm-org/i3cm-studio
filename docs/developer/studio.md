@@ -18,7 +18,7 @@ is written in a classic IDE; the local `i3cm` program creates scaffolds for it.
   repository (below).
 - A module repository: a directory with `i3cm/module.ts`.
 
-This page describes the package `0.5.0-pre.2`, a pre-release built for kernel 0.13.0-alpha.3;
+This page describes the package `0.5.0-pre.3`, a pre-release built for kernel 0.13.0-alpha.3;
 older kernels refuse it. Where `0.3.1` on kernel 0.12.0 behaves differently, the page says so.
 
 **`0.3.1` on kernel 0.12.0:** `i3cm studio load` with new files (always the case on the first
@@ -182,10 +182,10 @@ Known limits:
 - Use one clone of a repository per tenant. Two clones of the same module against the same tenant
   are not told apart: a `load` from one clone does not count as a change in the tenant for the
   other, so a `save` from the other overwrites without a warning.
-- `i3cm studio load` (a command of the kernel's CLI) still sends the content of a file inline in
-  the order, limited to 1 MiB per file; the kernel refuses a larger file with
-  `content.inline_too_large` and the order fails as a whole, so nothing is changed. The workbench
-  no longer has this limit: it saves through the upload.
+- Up to kernel 0.13.0-alpha.1 the `load` of the local tool sends the content of a file inline in the
+  order, limited to 1 MiB per file; a larger file fails the whole order with
+  `content.inline_too_large`, and nothing is changed. The tool of a later kernel uploads the files
+  first, as the workbench does when saving, and no longer has this limit.
 - The upload goes through the frame's `api()`, which treats every 401 as the end of the session.
   An upload refused with 401 for its own reasons (an account deactivated or a tenant purged within
   the hour of the upload token) therefore signs the person out instead of naming the upload error.
