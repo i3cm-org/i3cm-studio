@@ -5,10 +5,23 @@ not follow the kernel's. Each version names the kernel it is built for; see
 [docs/decisions/0010](docs/decisions/0010-module-versions-count-on-their-own.md) and
 [docs/developer/build-and-test.md](docs/developer/build-and-test.md#kernel-version).
 
-## Unreleased
+## 0.5.0-pre.4 — 2026-12-26
 
+Built for kernel 0.13.0-beta.1; older kernels refuse it (`minKernel` 0.13.0-beta.1). For kernels
+0.13.0-alpha.3 and 0.13.0-alpha.4 use `0.5.0-pre.3`. **Pre-release, not for production.**
+
+- **Sources are not cloned:** kernel 0.13.0-beta.1 can clone objects. A module under development and
+  its files carry `@notClonable`; the kernel refuses to clone them (409 `object.no_clone`).
 - **Search in the pickers** of the workbench: the module and the file are chosen from a list with a
   search field (the frame's `<base-search-slot>`). It finds entries that contain every word typed.
+- **Lock message:** from this kernel on the workbench names the module when someone else has the
+  whole module locked; the kernel's answer then names it to whoever may read the module.
+- **Message after deleting:** deleting a file clears the message of an earlier refused attempt.
+- **Known limit:** the kernel no longer deletes a file a live object refers to, such as a task (409
+  `object.referenced`); `i3cm studio load` then loads nothing. See
+  [docs/developer/studio.md](docs/developer/studio.md).
+- **Upgrading from `0.5.0-pre.3`:** first the kernel to 0.13.0-beta.1, then install over it; there is
+  nothing to migrate.
 
 ## 0.5.0-pre.3 — 2026-12-25
 

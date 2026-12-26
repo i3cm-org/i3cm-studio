@@ -313,6 +313,17 @@ test("a lock on something the workbench does not know keeps the server's message
   assert.equal(wb.files.length, 2);
 });
 
+test("a successful delete clears the message of a refused one", { skip }, async () => {
+  const { wb } = await open(moduleRoutes({ files: FILES }));
+  wb.confirmed = () => true;
+  wb.state.textContent = "live references point at what the order deletes";
+  wb.checkAvailable = false;
+  wb.api = fakeApi({ "POST /v1/orders": { body: { created: {} } } });
+  await wb.deleteFile();
+  assert.equal(wb.state.textContent, "");
+  assert.equal(wb.files.length, 1);
+});
+
 test("lock.held on deleting names the file and keeps it", { skip }, async () => {
   const { wb } = await open(moduleRoutes({ files: FILES }));
   wb.confirmed = () => true;

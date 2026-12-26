@@ -18,7 +18,7 @@ is written in a classic IDE; the local `i3cm` program creates scaffolds for it.
   repository (below).
 - A module repository: a directory with `i3cm/module.ts`.
 
-This page describes the package `0.5.0-pre.3`, a pre-release built for kernel 0.13.0-alpha.3;
+This page describes the package `0.5.0-pre.4`, a pre-release built for kernel 0.13.0-beta.1;
 older kernels refuse it. Where `0.3.1` on kernel 0.12.0 behaves differently, the page says so.
 
 **`0.3.1` on kernel 0.12.0:** `i3cm studio load` with new files (always the case on the first
@@ -116,8 +116,7 @@ The page shows the studio's workbench, `<studio-workbench>`, browser code of thi
 * **Refused writes:** when the kernel refuses an order because a file is locked by someone else
   (`lock.held`) or frozen (`object.frozen`), the workbench names the file and the reason; the
   order changed nothing. If the whole module is locked, no file of it can be saved, created or
-  deleted, and the workbench names the module if the kernel's answer does (kernels up to
-  0.13.0-alpha.4 mostly name the file, which such a lock covers too).
+  deleted, and the workbench names the module.
 * **Pickers:** module and file are chosen from a list sorted by name with a search field, which
   finds the entries that contain every word typed. Arrow down goes into the list, Enter takes the
   only hit, Escape clears the text and then closes. The page opens with the first module; the file
@@ -159,6 +158,10 @@ i3cm studio save      # files below i3cm/ := tenant (never ops/ or anything outs
   source files in the tenant, and records `git describe --always --dirty` as `revision` (empty
   without git). New files go to the module's room. A new module is created by its first `load`
   (in the room `studio`), or with *New module* in the workbench.
+- **A file something refers to is not deleted** (from kernel 0.13.0-beta.1 on): when a live object, such as
+  a task, refers to a file that `load` or the workbench would delete, the kernel refuses the order with 409
+  `object.referenced`. `load` is one order, so nothing of it is loaded. Remove the reference first
+  (`GET /v1/objects/{id}/blockers` lists what refers to the file), then load again.
 - `save` makes the disk equal to the tenant, only below `i3cm/`: it writes and **deletes** files
   there. It needs the module in the tenant (`load` first).
 - Hidden files and directories (starting with `.`) and `node_modules` are neither loaded nor

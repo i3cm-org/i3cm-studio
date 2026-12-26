@@ -643,6 +643,7 @@ export class StudioWorkbench extends I3cmElement {
     if (!file || !this.confirmed(this.tx("studio-wb-ask-delete", { path: file.path }))) return;
     try {
       await this.order([{ op: "delete", id: file.id }]);
+      this.state.textContent = "";
       this.files = this.files.filter((f) => f !== file);
       this.current = null;
       this.edit(this.files.find((f) => modeOf(f.path) === this.mode) ?? null);

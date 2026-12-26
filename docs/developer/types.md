@@ -9,7 +9,7 @@ A module under development: the declarative part of one module repository, loade
 development tenant.
 
 ```ts
-@ns("studio") @noFreeze @iconWeight(100)   // see "Never frozen" and "Icons"
+@ns("studio") @noFreeze @notClonable @iconWeight(100)   // see "Never frozen" and "Icons"
 export class ModuleSource {
   @unique name!: string;        // module name, as in i3cm/module.ts
   revision?: string;            // repository state when loaded: `git describe --always --dirty`
@@ -27,7 +27,7 @@ from tags in the module repository.
 One file below `i3cm/` of a module under development.
 
 ```ts
-@ns("studio") @noFreeze @iconWeight(50) @hasContent()
+@ns("studio") @noFreeze @notClonable @iconWeight(50) @hasContent()
 export class SourceFile {
   @partOf module!: Ref<ModuleSource, "files", "0..n">;
   @indexed path!: string;       // relative to i3cm/, e.g. "types/sources.ts"
@@ -59,6 +59,14 @@ whole carries it. Neither type uses `@autoFreeze`.
 `0.3.1` does not carry the marker. On kernel 0.12.0 a holder of `freeze` on all types can freeze a
 source of `0.3.1`, and the marker of `0.4.0-pre.1` does not undo that. See
 [decision 0011](../decisions/0011-sources-are-never-frozen.md) for what to do then.
+
+## Never cloned
+
+From `0.5.0-pre.4` on, both types carry `@notClonable` (kernel 0.13.0-beta.1 or later, the first that
+clones objects). A copy of a module would need another name and would no longer belong to its
+repository; a copy of a file would have the path of its original. The kernel refuses to clone
+either with 409 `object.no_clone`. To start from an existing module, copy its repository and load it
+under a new name.
 
 ## Icons
 
@@ -97,7 +105,7 @@ Activation creates the room `studio`. The profiles of the module grant their rig
 ## Module, color and page
 
 `i3cm/module.ts` declares the module with `mandatory: "development"`, `developmentOnly: true` and
-`minKernel: "0.13.0-alpha.3"` (active by itself in every development tenant and nowhere else; refused by
+`minKernel: "0.13.0-beta.1"` (active by itself in every development tenant and nowhere else; refused by
 older kernels), the room `studio`, the two profiles for people, the profile and
 the carrier of the path check, the start number 15 in the tenant's color
 scheme (`color`) and one page:

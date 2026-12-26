@@ -31,13 +31,13 @@ simplified UML diagram. Module code (operations, hooks) is written in a classic 
 scaffolds for the IDE.
 
 This repository holds the module itself: types, profiles, room, aspect, icons, translations, the
-UI templates, the workbench as browser code (`i3cm/ui/studio.ts` and `i3cm/ui/sources.ts`, the
+UI templates, the workbench as browser code (`i3cm/ui/studio.ts`, `picker.ts` and `sources.ts`, the
 component `<studio-workbench>` on the page `main`) and, in `ops/`, the module code (Rust,
 WebAssembly): two hooks that keep the path of a source file inside `i3cm/` and unique within its
 module. The general building blocks (editor, diagram, issue list), the source check and the
 `i3cm studio` / `i3cm scaffold` commands belong to the i3cm kernel.
 
-Version: `0.5.0-pre.3`, a pre-release built for kernel 0.13.0-alpha.3 and refused by older
+Version: `0.5.0-pre.4`, a pre-release built for kernel 0.13.0-beta.1 and refused by older
 kernels; not for production. The last release is `0.3.1`, built for kernel 0.12.0. The module counts its
 versions on its own; [CHANGELOG.md](CHANGELOG.md) names the kernel each version is built for and
 its known limits.

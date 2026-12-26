@@ -19,8 +19,8 @@ const ftl = { de: read("i18n/de.ftl"), en: read("i18n/en.ftl") };
 const classes = [...types.matchAll(/export class (\w+)/g)].map((m) => `studio:${m[1]}`);
 const keys = (text) => [...text.matchAll(/^([a-zA-Z][\w-]*)\s*=/gm)].map((m) => m[1]).sort();
 
-test("the module is studio, active by itself in development tenants only, for kernel 0.13.0-alpha.3 and later", () => {
-  assert.match(moduleTs, /export const module = \{ name: "studio", requires: \["base"\], mandatory: "development", developmentOnly: true, minKernel: "0\.13\.0-alpha\.3" \}/);
+test("the module is studio, active by itself in development tenants only, for kernel 0.13.0-beta.1 and later", () => {
+  assert.match(moduleTs, /export const module = \{ name: "studio", requires: \["base"\], mandatory: "development", developmentOnly: true, minKernel: "0\.13\.0-beta\.1" \}/);
   // never `mandatory: true`: that would make the studio active in every tenant
   assert.doesNotMatch(moduleTs, /mandatory:\s*true/);
   assert.match(moduleTs, /rooms: string\[\] = \["studio"\]/);
@@ -52,9 +52,9 @@ test("types are ModuleSource and SourceFile", () => {
   assert.match(types, /@partOf module!: Ref<ModuleSource, "files", "0\.\.n">/);
 });
 
-test("sources are never frozen: both types carry @noFreeze", () => {
-  assert.match(types, /@ns\("studio"\) @noFreeze @iconWeight\(100\)\s+export class ModuleSource/);
-  assert.match(types, /@ns\("studio"\) @noFreeze @iconWeight\(50\) @hasContent\(\)\s+export class SourceFile/);
+test("sources are never frozen and never cloned: both types carry @noFreeze and @notClonable", () => {
+  assert.match(types, /@ns\("studio"\) @noFreeze @notClonable @iconWeight\(100\)\s+export class ModuleSource/);
+  assert.match(types, /@ns\("studio"\) @noFreeze @notClonable @iconWeight\(50\) @hasContent\(\)\s+export class SourceFile/);
   assert.doesNotMatch(types, /@autoFreeze/);
 });
 
@@ -202,7 +202,7 @@ test("the catalog names the page, color, icons, icon weights and the development
   // exactly the word: a typecat that turned it into true would make the studio active in every tenant
   assert.equal(m.mandatory, "development");
   assert.equal(m.developmentOnly, true);
-  assert.equal(m.minKernel, "0.13.0-alpha.3");
+  assert.equal(m.minKernel, "0.13.0-beta.1");
   // one run per transaction, reading as the carrier, whose profile is not offered for people
   assert.deepEqual(m.carriers.map((c) => c.profiles.map((p) => p.replace(/^studio:/, ""))), [["checker"]]);
   const checker = m.profiles.find((p) => p.name === "studio:checker");
@@ -222,7 +222,10 @@ test("the catalog names the page, color, icons, icon weights and the development
   const type = (n) => cat.types.find((t) => t.name === n);
   assert.equal(type("studio:ModuleSource").iconWeight, 100);
   assert.equal(type("studio:SourceFile").iconWeight, 50);
-  for (const n of ["studio:ModuleSource", "studio:SourceFile"]) assert.equal(type(n).noFreeze, true, n);
+  for (const n of ["studio:ModuleSource", "studio:SourceFile"]) {
+    assert.equal(type(n).noFreeze, true, n);
+    assert.equal(type(n).notClonable, true, n);
+  }
 });
 
 test("the browser code compiles strictly and stays in the module's namespace; foreign tags and imports are refused", { skip: typecatSkip }, async () => {
